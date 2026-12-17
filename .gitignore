@@ -1,0 +1,71 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.env
+.venv
+venv/
+
+# Large model files (too big for GitHub)
+*.pkl
+*.tar.gz
+*.zip
+
+# Logs
+*.log
+server-*.log
+
+# Node
+node_modules/
+
+# VS Code
+.vscode/
+
+# AWS sensitive
+trust-policy.json
+
+# Uploads folder contents
+uploads/*
+!uploads/.gitkeep
+
+# ngrok
+ngrok_bin/
+# Student personal data
+student_profiles.json
+
+# Environment variables
+.env.*
+!.env.example
+!.env.sample
+
+# Database and local data
+*.db
+*.sqlite
+*.sqlite3
+# Student dataset containing identifiable register numbers
+Student_Backlog_Placement_Dataset_No_Subject_Attendance.csv
+
+# Student records
+student_profiles.json
+# Student personal information
+student_profiles.json
+Student_Backlog_Placement_Dataset_No_Subject_Attendance.csv
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# AWS deployment documentation - pending security review
+AWS_Flask_Deployment_Project (1).pdf

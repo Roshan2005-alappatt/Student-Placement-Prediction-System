@@ -1,0 +1,3074 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Student placement and backlog prediction workspace.">
+  <title>Placement Compass</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --canvas-glow: radial-gradient(900px 420px at 85% -10%, #e9edfb 0%, rgba(233, 237, 251, 0) 60%);
+      --panel: #ffffff;
+      --line: #e0e4f0;
+      --line-strong: #c9d0e3;
+      --ink: #17214d;
+      --ink-soft: #44506f;
+      --muted: #68718a;
+      --forest: #1f2f78;
+      --forest-deep: #17245e;
+      --forest-soft: #e9edfa;
+      --mint: #dfe6fa;
+      --teal: #3656b3;
+      --amber: #b98516;
+      --amber-bg: #fff4d9;
+      --red: #b83b38;
+      --red-bg: #fdebe8;
+      --radius-lg: 22px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-panel: 0 1px 2px rgba(23, 33, 77, .05), 0 12px 32px -12px rgba(23, 33, 77, .14);
+      --shadow-pop: 0 2px 4px rgba(23, 33, 77, .06), 0 18px 44px -14px rgba(23, 33, 77, .22);
+      --ring: 0 0 0 4px rgba(31, 47, 120, .14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      background-image: var(--canvas-glow);
+      color: var(--ink);
+      font: 15px/1.5 "Inter", ui-sans-serif, system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .login-screen {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(360px, .95fr);
+      background: #f6f7fb;
+    }
+
+    .login-identity {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 100%;
+      padding: 48px clamp(32px, 7vw, 108px);
+      color: #fff;
+      background: #1f2f78;
+    }
+
+    .college-brand, .login-college {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .college-brand img, .login-college img {
+      width: 54px;
+      height: 54px;
+      object-fit: contain;
+      border-radius: 50%;
+      background: #fff;
+      padding: 3px;
+    }
+
+    .college-brand span, .login-college span { font: 700 16px/1.25 "Space Grotesk", sans-serif; }
+    .college-brand small { display: block; margin-top: 3px; color: #d8e1ff; font: 500 12px "Inter", sans-serif; }
+
+    .login-message { max-width: 530px; padding-bottom: 10vh; }
+    .login-message p { margin: 0 0 13px; color: #f0c24f; font-weight: 700; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
+    .login-message h1 { margin: 0; font-size: clamp(34px, 4vw, 56px); letter-spacing: 0; }
+    .login-message span { display: block; max-width: 440px; margin-top: 18px; color: #e7ebfb; font-size: 16px; }
+    .login-footer { color: #f0c24f; font-size: 13px; }
+
+    .login-panel {
+      position: relative;
+      display: grid;
+      place-items: center;
+      padding: 32px;
+      background: #fff;
+    }
+
+    .login-overflow { position: absolute; top: 18px; right: 18px; z-index: 20; }
+    .login-overflow-button { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink-soft); }
+    .login-overflow-button:hover, .login-overflow-button[aria-expanded="true"] { border-color: var(--forest); color: var(--forest); }
+    .login-overflow-button svg { width: 19px; height: 19px; }
+    .login-overflow-menu { position: absolute; top: 44px; right: 0; display: grid; min-width: 190px; padding: 6px; border: 1px solid var(--line); border-radius: 9px; background: #fff; box-shadow: var(--shadow-pop); }
+    .login-overflow-menu[hidden] { display: none; }
+    .login-overflow-menu button { padding: 10px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-soft); text-align: left; font-size: 13px; }
+    .login-overflow-menu button:hover { background: var(--forest-soft); color: var(--forest); }
+
+    .login-form { width: min(100%, 390px); }
+    .login-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 24px; padding: 4px; border-radius: 8px; background: #edf2ff; }
+    .login-mode button { height: 36px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-soft); font-size: 13px; font-weight: 700; }
+    .login-mode button.active { background: #fff; color: var(--forest); box-shadow: 0 1px 3px rgba(23, 33, 77, .12); }
+    #admin-login-form { display: none; }
+    .login-panel.admin-mode #login-form { display: none; }
+    .login-panel.admin-mode #admin-login-form { display: block; }
+    .login-college { margin-bottom: 38px; color: var(--ink); }
+    .login-college img { width: 48px; height: 48px; }
+    .login-form h2 { margin-bottom: 8px; font-size: 27px; }
+    .login-form > p { margin: 0 0 28px; color: var(--muted); }
+    .login-field { margin-bottom: 18px; }
+    .login-field label { display: block; margin-bottom: 7px; color: var(--ink-soft); font-size: 13px; font-weight: 700; }
+    .login-field input { width: 100%; height: 48px; padding: 0 13px; border: 1px solid var(--line-strong); border-radius: 8px; color: var(--ink); outline: none; }
+    .login-field input:focus { border-color: var(--forest); box-shadow: var(--ring); }
+    .login-submit { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; height: 48px; margin-top: 10px; border: 0; border-radius: 8px; background: var(--forest); color: #fff; font-weight: 700; }
+    .login-submit:hover { background: var(--forest-deep); }
+    .login-error { min-height: 20px; margin: 13px 0 0; color: var(--red); font-size: 13px; }
+
+    .app-shell { display: none; }
+    body.authenticated .login-screen { display: none; }
+    body.authenticated .app-shell { display: flex; }
+
+    .brand-logo { width: 39px; height: 39px; object-fit: contain; border-radius: 50%; background: #fff; border: 1px solid var(--line); }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+    .icon-button { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink-soft); }
+    .icon-button:hover { color: var(--forest); border-color: var(--forest); }
+    .icon-button i { width: 17px; height: 17px; }
+
+    .profile-input { width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; color: var(--ink); outline: none; }
+    .profile-input:focus { border-color: var(--forest); box-shadow: var(--ring); }
+    .profile-textarea { width: 100%; min-height: 88px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; resize: vertical; outline: none; }
+    .profile-textarea:focus { border-color: var(--forest); box-shadow: var(--ring); }
+    .profile-help { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+    .skill-tags { display: flex; flex-wrap: wrap; gap: 6px; min-height: 8px; margin-top: 9px; }
+    .skill-tag { display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px 4px 9px; border-radius: 6px; background: var(--forest-soft); color: var(--forest-deep); font-size: 12px; font-weight: 700; }
+    .skill-tag button { display: grid; place-items: center; width: 15px; height: 15px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: inherit; }
+    .skill-tag i { width: 13px; height: 13px; }
+
+    .company-finder { margin-top: 34px; padding: 28px; }
+    .company-finder-head { display: flex; justify-content: space-between; align-items: start; gap: 22px; margin-bottom: 20px; }
+    .company-finder-head h2 { display: flex; align-items: center; gap: 9px; }
+    .company-finder-head h2 i { width: 20px; color: var(--forest); }
+    .company-finder-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+    .company-search { position: relative; width: min(100%, 340px); }
+    .company-search i { position: absolute; top: 12px; left: 12px; width: 18px; color: var(--muted); }
+    .company-search input { width: 100%; height: 42px; padding: 0 12px 0 38px; border: 1px solid var(--line-strong); border-radius: 8px; outline: none; }
+    .company-search input:focus { border-color: var(--forest); box-shadow: var(--ring); }
+    .company-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .company-item { position: relative; min-height: 142px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+    .company-item.applied { border-color: var(--forest); box-shadow: inset 3px 0 var(--forest); }
+    .company-item h3 { margin: 0 0 5px; font: 700 15px "Space Grotesk", sans-serif; }
+    .company-item p { margin: 0; color: var(--ink-soft); font-size: 13px; }
+    .company-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 13px; }
+    .company-meta span { padding: 3px 6px; border-radius: 5px; background: #f1f5f2; color: var(--muted); font-size: 11px; font-weight: 700; }
+    .company-meta .match { background: var(--forest-soft); color: var(--forest-deep); }
+    .company-empty { grid-column: 1 / -1; padding: 20px 0; color: var(--muted); text-align: center; }
+    .admin-dashboard { display: none; width: min(1520px, calc(100% - 56px)); margin: 0 auto; padding: 38px 0 76px; }
+    body.admin .student-main, body.admin .student-footer { display: none; }
+    body.admin .admin-dashboard { display: block; }
+    .admin-hero { display: flex; align-items: end; justify-content: space-between; gap: 24px; padding: 32px 36px; border-radius: 12px; background: #1f347e; color: #fff; }
+    .admin-hero h1 { margin: 0; color: #fff; font-size: 34px; letter-spacing: 0; }
+    .admin-hero p { margin: 8px 0 0; color: #dce5ff; }
+    .admin-count { padding: 8px 12px; border-radius: 7px; background: #fff; color: var(--forest); font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .admin-filters { display: grid; grid-template-columns: minmax(0, 2fr) 180px 150px 170px auto; gap: 12px; padding: 22px 0; }
+    .admin-filters input, .admin-filters select { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; color: var(--ink); outline: none; }
+    .admin-filters input:focus, .admin-filters select:focus { border-color: var(--forest); box-shadow: var(--ring); }
+    .student-directory { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .student-result { padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: var(--shadow-panel); }
+    .student-result { cursor: pointer; transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
+    .student-result:hover, .student-result:focus-visible { transform: translateY(-2px); border-color: var(--forest); box-shadow: var(--shadow-pop); outline: none; }
+    .student-result::after { display: block; margin-top: 14px; color: var(--forest); content: "Open resume →"; font-size: 12px; font-weight: 700; }
+    .student-result h3 { margin: 0; color: var(--ink); font: 700 17px "Space Grotesk", sans-serif; }
+    .student-result > p { margin: 4px 0 14px; color: var(--muted); font-size: 13px; }
+    .student-data { display: grid; gap: 8px; color: var(--ink-soft); font-size: 12px; }
+    .student-data strong { color: var(--ink); }
+    .student-data span { overflow-wrap: anywhere; }
+    .directory-empty { grid-column: 1 / -1; padding: 46px; border: 1px dashed var(--line-strong); border-radius: 10px; color: var(--muted); text-align: center; }
+    .resume-dialog { width: min(940px, calc(100% - 28px)); max-width: none; max-height: min(92vh, 1100px); padding: 0; border: 0; border-radius: 10px; color: #171717; box-shadow: 0 24px 80px rgba(10, 20, 50, .3); }
+    .resume-dialog::backdrop { background: rgba(13, 22, 48, .62); backdrop-filter: blur(3px); }
+    .resume-sheet { padding: 22px 32px 30px; background: #fff; font: 12px/1.45 Arial, Helvetica, sans-serif; }
+    .resume-actions { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 12px; }
+    .resume-header { padding: 0 0 10px; border-bottom: 1px solid #555; text-align: left; }
+    .resume-header h2 { margin: 0; color: #171717; font: 400 27px/1.2 Arial, Helvetica, sans-serif; letter-spacing: 0; text-transform: none; }
+    .resume-subtitle { margin: 4px 0 8px; color: #333; font-size: 12px; }
+    .resume-contact { display: flex; flex-wrap: wrap; gap: 3px 12px; color: #444; font-size: 10px; }
+    .resume-contact a, .resume-social a { color: #333; overflow-wrap: anywhere; }
+    .resume-section { margin-top: 9px; padding: 0 0 2px; border: 0; }
+    .resume-section h3 { margin: 0 0 5px; padding: 3px 6px; background: #d8d6d6; color: #171717; font: 700 12px/1.25 Arial, Helvetica, sans-serif; letter-spacing: 0; text-transform: none; }
+    .resume-section p { margin: 0; color: #222; line-height: 1.45; }
+    .resume-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; }
+    .resume-item { color: #222; font-size: 11px; overflow-wrap: anywhere; }
+    .resume-item strong { color: #171717; }
+    .resume-tags { display: block; color: #222; font-size: 11px; line-height: 1.5; }
+    .resume-tags span { display: block; position: relative; padding-left: 12px; color: #222; font-size: 11px; }
+    .resume-tags span::before { position: absolute; left: 0; content: "•"; }
+    .resume-social { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+    .resume-empty { color: #555; font-size: 10px; }
+    @media print {
+      body * { visibility: hidden !important; }
+      .resume-dialog[open], .resume-dialog[open] * { visibility: visible !important; }
+      .resume-dialog[open] { position: fixed; inset: 0; width: 100%; max-width: none; max-height: none; overflow: visible; border-radius: 0; box-shadow: none; }
+      .resume-sheet { padding: 0; }
+      .resume-actions { display: none !important; }
+    }
+
+    @media (max-width: 760px) {
+      .login-screen { grid-template-columns: 1fr; }
+      .login-identity { min-height: auto; padding: 28px 26px 38px; }
+      .login-message { padding: 54px 0 0; }
+      .login-footer { display: none; }
+      .login-panel { padding: 40px 26px; }
+      .company-finder-head { align-items: stretch; flex-direction: column; }
+      .company-search { width: 100%; }
+      .company-list { grid-template-columns: 1fr; }
+      .admin-dashboard { width: min(100% - 28px, 1520px); padding-top: 20px; }
+      .admin-hero { align-items: start; flex-direction: column; padding: 28px 24px; }
+      .admin-filters, .student-directory { grid-template-columns: 1fr; }
+      .resume-sheet { padding: 18px 16px; }
+      .resume-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ---------- Top bar ---------- */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      padding: 0 max(24px, calc((100% - 1180px) / 2));
+      background: rgba(255, 255, 255, .82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(227, 234, 229, .9);
+    }
+
+    .brand {
+      display: flex;
+      gap: 11px;
+      align-items: center;
+      color: var(--ink);
+      font: 700 18px "Space Grotesk", sans-serif;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      color: #fff;
+      background: linear-gradient(135deg, #3656b3 0%, #1f2f78 100%);
+      box-shadow: 0 6px 14px -6px rgba(31, 47, 120, .55);
+    }
+
+    .brand-mark i {
+      width: 20px;
+      height: 20px;
+    }
+
+    .status {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      padding: 7px 13px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--ink-soft);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22a06b;
+      box-shadow: 0 0 0 3px rgba(34, 160, 107, .18);
+    }
+
+    main {
+      width: min(1180px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 44px 0 60px;
+      flex: 1;
+    }
+
+    /* ---------- Hero ---------- */
+    .intro {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 24px;
+      margin-bottom: 30px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin: 0 0 10px;
+      color: var(--forest);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 18px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--forest);
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font: 700 clamp(30px, 4.4vw, 46px)/1.08 "Space Grotesk", sans-serif;
+      letter-spacing: -0.02em;
+    }
+
+    .intro p {
+      max-width: 620px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 16px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      padding: 9px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      color: var(--ink-soft);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-panel);
+    }
+
+    .chip i {
+      width: 16px;
+      height: 16px;
+      color: var(--forest);
+    }
+
+    /* ---------- Workspace ---------- */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(330px, .95fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-panel);
+    }
+
+    /* ---------- Form ---------- */
+    .form-panel {
+      padding: 30px;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    h2 {
+      margin: 0;
+      font: 700 19px "Space Grotesk", sans-serif;
+      letter-spacing: -0.01em;
+    }
+
+    .step {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 28px;
+    }
+
+    .form-section {
+      padding: 26px 0 6px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .form-section.full {
+      grid-column: 1 / -1;
+      padding-bottom: 22px;
+    }
+
+    .form-section:last-of-type {
+      border: 0;
+    }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 20px;
+      color: var(--ink);
+      font: 700 14px "Space Grotesk", sans-serif;
+    }
+
+    .section-label .icon-box {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--forest-soft);
+      color: var(--forest);
+    }
+
+    .section-label .icon-box i {
+      width: 16px;
+      height: 16px;
+    }
+
+    .field {
+      margin-bottom: 21px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    label {
+      color: var(--ink-soft);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .optional-label { margin-left: 5px; color: var(--muted); font-size: 10px; font-weight: 500; }
+
+    select {
+      display: block;
+      width: 100%;
+      height: 46px;
+      padding: 0 36px 0 14px;
+      color: var(--ink);
+      border: 1px solid var(--line-strong);
+      border-radius: 11px;
+      background: #fcfdfc url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7b72' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
+      font-weight: 500;
+      outline: none;
+      appearance: none;
+      -webkit-appearance: none;
+      transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+    }
+
+    select:hover {
+      border-color: #b9c6bd;
+    }
+
+    select:focus {
+      border-color: var(--forest);
+      background-color: #fff;
+      box-shadow: var(--ring);
+    }
+
+    .range-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      appearance: none;
+      -webkit-appearance: none;
+      background: linear-gradient(to right, var(--forest) var(--fill, 60%), #e2e9e4 var(--fill, 60%));
+      border-radius: 6px;
+      outline: none;
+      transition: background .2s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      width: 20px;
+      height: 20px;
+      appearance: none;
+      -webkit-appearance: none;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      background: var(--forest);
+      box-shadow: 0 2px 6px rgba(14, 107, 76, .4), 0 0 0 1px var(--forest);
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      box-shadow: 0 3px 10px rgba(14, 107, 76, .5), 0 0 0 1px var(--forest);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      background: var(--forest);
+      box-shadow: 0 2px 6px rgba(14, 107, 76, .4), 0 0 0 1px var(--forest);
+    }
+
+    input[type="range"]:focus-visible {
+      box-shadow: var(--ring);
+      border-radius: 6px;
+    }
+
+    output {
+      display: grid;
+      place-items: center;
+      flex: 0 0 60px;
+      height: 34px;
+      color: var(--forest-deep);
+      background: var(--mint);
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .subject-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .subject-mark-guide { margin: -4px 0 15px; padding: 9px 12px; border-left: 3px solid #d99a19; border-radius: 0 7px 7px 0; background: #fff8e5; color: #755719; font-size: 11px; }
+
+    .subject-card {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: #fcfdfc;
+    }
+
+    .subject-card h3 {
+      margin: 0 0 12px;
+      font: 700 14px "Space Grotesk", sans-serif;
+      color: var(--ink);
+    }
+
+    .subject-card .field {
+      margin-bottom: 12px;
+    }
+
+    .subject-card .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .subject-card output {
+      flex-basis: 52px;
+    }
+
+    /* ---------- Subject risk results ---------- */
+    .subject-results {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .subject-results-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .subject-results-head h3 {
+      margin: 0;
+      font: 700 14px "Space Grotesk", sans-serif;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .subject-results-head h3 i {
+      width: 16px;
+      height: 16px;
+      color: var(--forest);
+    }
+
+    .count-badge {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--forest-soft);
+      color: var(--forest-deep);
+    }
+
+    .count-badge.warn {
+      background: var(--red-bg);
+      color: var(--red);
+    }
+
+    .subject-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .subject-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 13px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #fff;
+      animation: rise .4s ease both;
+    }
+
+    .subject-item .subject-dot {
+      flex: 0 0 auto;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #22a06b;
+    }
+
+    .subject-item.risk .subject-dot {
+      background: var(--red);
+      box-shadow: 0 0 0 4px rgba(184, 59, 56, .12);
+    }
+    .subject-item.high-risk { border-color: #efc7c4; background: #fffafa; }
+    .subject-item.medium-risk { border-color: #eed99c; background: #fffdf6; }
+    .subject-item.medium-risk .subject-dot { background: #d99a19; box-shadow: 0 0 0 4px rgba(217,154,25,.13); }
+
+    .subject-item .subject-name {
+      flex: 1;
+      min-width: 0;
+      font-weight: 600;
+      font-size: 13.5px;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .subject-item .subject-meta {
+      color: var(--muted);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .subject-item .subject-risk {
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .subject-item.risk .subject-risk {
+      color: var(--red);
+    }
+    .subject-item.high-risk .subject-risk { color: var(--red); }
+    .subject-item.medium-risk .subject-risk { color: #a86d00; }
+
+    .subject-item.ok .subject-risk {
+      color: var(--forest);
+    }
+
+    .binary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .binary button {
+      min-height: 46px;
+      padding: 0 12px;
+      color: var(--ink-soft);
+      border: 1px solid var(--line-strong);
+      border-radius: 11px;
+      background: #fcfdfc;
+      font-weight: 600;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all .18s ease;
+    }
+
+    .binary button i {
+      width: 16px;
+      height: 16px;
+      opacity: 0;
+      transition: opacity .18s ease;
+    }
+
+    .binary button:hover {
+      border-color: #b9c6bd;
+      background: #fff;
+    }
+
+    .binary button.active {
+      color: #0a5338;
+      border-color: #a8d8bd;
+      background: var(--mint);
+      box-shadow: 0 0 0 1px #a8d8bd inset;
+    }
+
+    .binary button.active i {
+      opacity: 1;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 28px;
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+    }
+
+    .button {
+      min-height: 48px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 0 22px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      transition: transform .14s ease, box-shadow .18s ease, background-color .18s ease, border-color .18s ease;
+    }
+
+    .button:active {
+      transform: scale(.97);
+    }
+
+    .button i {
+      width: 18px;
+      height: 18px;
+    }
+
+    .button.secondary {
+      color: var(--ink-soft);
+      border: 1px solid var(--line-strong);
+      background: #fff;
+    }
+
+    .button.secondary:hover {
+      border-color: #b9c6bd;
+      background: #fafcfa;
+    }
+
+    .button.primary {
+      color: #fff;
+      border: 1px solid transparent;
+      background: linear-gradient(135deg, #3656b3 0%, #1f2f78 100%);
+      box-shadow: 0 10px 22px -10px rgba(14, 107, 76, .65);
+    }
+
+    .button.primary:hover {
+      background: linear-gradient(135deg, #128a63 0%, #0c6044 100%);
+      box-shadow: 0 14px 28px -10px rgba(14, 107, 76, .7);
+    }
+
+    .button[disabled] {
+      opacity: .75;
+      cursor: wait;
+    }
+
+    /* ---------- Results ---------- */
+    .results-panel {
+      overflow: hidden;
+      position: sticky;
+      top: 84px;
+    }
+
+    .result-head {
+      padding: 22px 24px 18px;
+      background: linear-gradient(135deg, #1f2f78 0%, #3656b3 100%);
+      border-bottom: none;
+    }
+
+    .result-head h2 {
+      color: #fff;
+      font-size: 17px;
+    }
+
+    .result-head p {
+      margin: 4px 0 0;
+      color: rgba(255,255,255,.65);
+      font-size: 12.5px;
+    }
+
+    .empty {
+      display: grid;
+      min-height: 480px;
+      place-content: center;
+      text-align: center;
+      padding: 30px;
+      color: var(--muted);
+    }
+
+    .empty-illustration {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 16px;
+      display: grid;
+      place-items: center;
+      border-radius: 24px;
+      background: var(--forest-soft);
+      color: var(--forest);
+    }
+
+    .empty-illustration i { width: 36px; height: 36px; }
+
+    .empty strong {
+      display: block;
+      color: var(--ink-soft);
+      font: 700 15px "Space Grotesk", sans-serif;
+    }
+
+    .empty span {
+      display: inline-block;
+      margin-top: 5px;
+      font-size: 13px;
+    }
+
+    .result-content {
+      display: none;
+      padding: 20px;
+    }
+
+    .result-content.visible {
+      display: block;
+      animation: rise .45s ease;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    /* --- Big outcome cards --- */
+    .gauge-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .outcome {
+      border-radius: var(--radius-md);
+      padding: 18px 16px 16px;
+      background: #fff;
+      border: 1.5px solid var(--line);
+      transition: border-color .25s, box-shadow .25s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .outcome::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: .06;
+      pointer-events: none;
+    }
+
+    .outcome.ok { border-color: #a8d8bd; }
+    .outcome.ok::before { background: linear-gradient(135deg, #3656b3, #1f2f78); }
+    .outcome.risk { border-color: #f2c8c4; }
+    .outcome.risk::before { background: linear-gradient(135deg, #b83b38, #e05c59); }
+    .outcome.caution { border-color: #ecd7ae; }
+    .outcome.caution::before { background: linear-gradient(135deg, #b26a00, #e08c00); }
+
+    .outcome-name {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      margin-bottom: 12px;
+      color: var(--muted);
+    }
+
+    .outcome-name i { width: 14px; height: 14px; }
+    .outcome.ok .outcome-name { color: var(--forest); }
+    .outcome.risk .outcome-name { color: var(--red); }
+    .outcome.caution .outcome-name { color: var(--amber); }
+
+    /* circular gauge */
+    .gauge { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+    .gauge-svg {
+      position: relative;
+      width: 100px;
+      height: 100px;
+    }
+
+    .gauge-svg svg { transform: rotate(-90deg); }
+    .gauge-track { fill: none; stroke: #e9f0eb; stroke-width: 9; }
+
+    .gauge-fill {
+      fill: none;
+      stroke: var(--forest);
+      stroke-width: 9;
+      stroke-linecap: round;
+      stroke-dasharray: 283;
+      stroke-dashoffset: 283;
+      transition: stroke-dashoffset 1s cubic-bezier(.25,.8,.3,1), stroke .3s;
+      filter: drop-shadow(0 0 6px rgba(14,107,76,.35));
+    }
+
+    .outcome.risk .gauge-fill { stroke: var(--red); filter: drop-shadow(0 0 6px rgba(184,59,56,.35)); }
+    .outcome.caution .gauge-fill { stroke: #e08c00; filter: drop-shadow(0 0 6px rgba(178,106,0,.35)); }
+    .outcome.risk .gauge-center strong,
+    .outcome.risk .outcome-copy strong { color: var(--red); }
+    .outcome.risk .gauge-track { stroke: #f5dddd; }
+
+    .gauge-center {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      text-align: center;
+    }
+
+    .gauge-center strong {
+      display: block;
+      font: 700 24px "Space Grotesk", sans-serif;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .gauge-center small {
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .1em;
+    }
+
+    .outcome-copy { text-align: center; }
+
+    .outcome-copy strong {
+      display: block;
+      font: 700 14px "Space Grotesk", sans-serif;
+      color: var(--ink);
+      margin-bottom: 3px;
+    }
+
+    .outcome-copy small {
+      display: block;
+      color: var(--muted);
+      font-size: 11.5px;
+      line-height: 1.4;
+    }
+
+    /* --- Progress bar strip --- */
+    .prob-bar-wrap {
+      margin: 14px 0 0;
+      background: #eef2ef;
+      border-radius: 99px;
+      height: 7px;
+      overflow: hidden;
+    }
+
+    .prob-bar {
+      height: 100%;
+      border-radius: 99px;
+      width: 0%;
+      transition: width 1s cubic-bezier(.25,.8,.3,1);
+      background: linear-gradient(90deg, #3656b3, #1f2f78);
+    }
+
+    .outcome.risk .prob-bar { background: linear-gradient(90deg, #b83b38, #e05c59); }
+    .outcome.caution .prob-bar { background: linear-gradient(90deg, #b26a00, #e08c00); }
+
+    /* --- Subject results --- */
+    .subject-results {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    .subject-results-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .subject-results-head h3 {
+      margin: 0;
+      font: 700 13px "Space Grotesk", sans-serif;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--ink);
+    }
+
+    .subject-results-head h3 i { width: 15px; height: 15px; color: var(--forest); }
+
+    .count-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--forest-soft);
+      color: var(--forest-deep);
+    }
+
+    .count-badge.warn { background: var(--red-bg); color: var(--red); }
+
+    .subject-list { display: grid; gap: 7px; }
+
+    .subject-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #f8faf9;
+      border: 1px solid var(--line);
+      animation: rise .4s ease both;
+      transition: background .2s;
+    }
+
+    .subject-item:hover { background: #f0f7f3; }
+
+    .subject-item.risk {
+      background: #fff8f8;
+      border-color: #f2c8c4;
+    }
+
+    .subject-item .subject-dot {
+      flex: 0 0 auto;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #22a06b;
+    }
+
+    .subject-item.risk .subject-dot {
+      background: var(--red);
+      box-shadow: 0 0 0 3px rgba(184,59,56,.15);
+    }
+
+    .subject-item .subject-name {
+      flex: 1;
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .subject-item .subject-meta {
+      color: var(--muted);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .subject-item .subject-risk {
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .subject-item.risk .subject-risk { color: var(--red); background: var(--red-bg); }
+    .subject-item.ok .subject-risk { color: var(--forest); background: var(--forest-soft); }
+
+    /* --- Insights --- */
+    .insights {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    .insights-head {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 8px;
+      color: var(--ink);
+      font: 700 13px "Space Grotesk", sans-serif;
+    }
+
+    .insights-head i { width: 15px; height: 15px; color: var(--forest); }
+
+    .insight {
+      display: flex;
+      gap: 10px;
+      padding: 10px 12px;
+      margin-bottom: 6px;
+      border-radius: 10px;
+      background: #f8faf9;
+      border: 1px solid var(--line);
+      color: var(--ink-soft);
+      font-size: 13px;
+      line-height: 1.45;
+      animation: rise .4s ease both;
+    }
+
+    .insight:last-child { margin-bottom: 0; }
+
+    .insight i {
+      flex: 0 0 auto;
+      width: 16px; height: 16px;
+      margin-top: 2px;
+      color: var(--teal);
+    }
+
+    .api-note {
+      display: none;
+      margin: 14px 20px 0;
+      padding: 10px 13px;
+      border: 1px solid #f0d9ae;
+      border-radius: 10px;
+      color: #77510c;
+      background: var(--amber-bg);
+      font-size: 12.5px;
+    }
+
+    .api-note.visible { display: block; }
+
+    footer {
+      width: min(1180px, calc(100% - 40px));
+      margin: 0 auto 0;
+      padding-bottom: 30px;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    @media (max-width: 920px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .results-panel {
+        order: -1;
+      }
+
+      .empty {
+        min-height: 220px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .topbar {
+        padding: 0 20px;
+      }
+
+      .status span {
+        display: none;
+      }
+
+      main {
+        width: calc(100% - 28px);
+        padding-top: 34px;
+      }
+
+      .intro {
+        display: block;
+        margin-bottom: 24px;
+      }
+
+      .chip {
+        margin-top: 16px;
+      }
+
+      .form-panel {
+        padding: 22px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .form-section.full {
+        grid-column: auto;
+      }
+
+      .gauge-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .actions {
+        justify-content: stretch;
+      }
+
+      .button {
+        flex: 1;
+        padding: 0 14px;
+      }
+
+      footer {
+        width: calc(100% - 28px);
+      }
+    }
+    /* College premium theme: equal visual weight for navy and white. */
+    :root {
+      --bg: #edf2fb;
+      --panel: #ffffff;
+      --line: #d9e1f2;
+      --line-strong: #bdc9e5;
+      --ink: #15245d;
+      --ink-soft: #44557d;
+      --muted: #68799d;
+      --forest: #1f347e;
+      --forest-deep: #14255f;
+      --forest-soft: #edf2ff;
+      --mint: #dfe8ff;
+      --teal: #3f62be;
+      --amber: #b78516;
+      --amber-bg: #fff4d8;
+      --radius-lg: 12px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --shadow-panel: 0 12px 30px -22px rgba(17, 40, 100, .34), 0 1px 2px rgba(17, 40, 100, .08);
+      --shadow-pop: 0 22px 48px -30px rgba(17, 40, 100, .42);
+      --ring: 0 0 0 4px rgba(31, 52, 126, .14);
+    }
+
+    body { background: var(--bg); background-image: none; }
+    .login-screen { grid-template-columns: 1fr 1fr; background: #fff; }
+    .login-identity { background: #1f347e; border-right: 7px solid #d2a438; }
+    .login-panel { background: #fff; }
+    .login-form { width: min(100%, 430px); }
+    .login-form h2 { color: #15245d; }
+    .login-submit { background: #1f347e; box-shadow: 0 10px 20px -14px rgba(31, 52, 126, .7); }
+    .login-submit:hover { background: #14255f; }
+
+    .topbar { height: 76px; background: #1f347e; border-bottom: 3px solid #d2a438; }
+    .brand { color: #fff; font-size: 19px; }
+    .brand-logo { border-color: rgba(255, 255, 255, .82); }
+    .status { border-color: rgba(255, 255, 255, .23); background: rgba(255, 255, 255, .1); color: #fff; }
+    .status-dot { background: #e4b33d; box-shadow: 0 0 0 3px rgba(228, 179, 61, .22); }
+    .icon-button { border-color: rgba(255, 255, 255, .23); background: rgba(255, 255, 255, .1); color: #fff; }
+    .icon-button:hover { border-color: #e4b33d; color: #e4b33d; }
+
+    main { width: min(1520px, calc(100% - 56px)); padding: 38px 0 76px; }
+    .intro { align-items: center; min-height: 218px; margin-bottom: 28px; padding: 38px 42px; border: 1px solid #2e499c; border-radius: 12px; background: #1f347e; box-shadow: var(--shadow-pop); }
+    .intro .eyebrow { color: #edc14a; }
+    .intro .eyebrow::before { background: #edc14a; }
+    .intro h1 { color: #fff; letter-spacing: 0; }
+    .intro p { color: #e3e9fa; }
+    .chip { border-color: rgba(255, 255, 255, .34); background: #fff; color: #1f347e; box-shadow: none; }
+    .chip i { color: #b78516; }
+
+    .workspace { grid-template-columns: minmax(0, 1.32fr) minmax(370px, .98fr); gap: 28px; }
+    .panel { border-color: #d9e1f2; border-radius: 12px; }
+    .form-panel { border-top: 4px solid #1f347e; }
+    .results-panel { border-top: 4px solid #d2a438; background: #fbfcff; }
+    .company-finder { border-top: 4px solid #1f347e; background: #fff; }
+    .section-label, .panel-head h2, .result-head h2, .company-finder-head h2 { color: #15245d; }
+    .button.primary { background: #1f347e; box-shadow: 0 8px 18px -12px rgba(31, 52, 126, .72); }
+    .button.primary:hover { background: #14255f; }
+    .company-item { border-color: #dce4f5; background: #fff; }
+    .company-item.applied { border-color: #1f347e; box-shadow: inset 3px 0 #d2a438; }
+    .company-meta .match { background: #edf2ff; color: #1f347e; }
+    footer { border-top-color: #d9e1f2; background: #fff; color: #526384; }
+
+    .student-home-account { max-width: 1160px; margin: 28px auto 36px; }
+    .student-home-top { position: relative; display: flex; align-items: center; gap: 18px; min-height: 230px; padding: 38px 42px; overflow: hidden; border-radius: 22px; background: radial-gradient(ellipse at 92% 0%, rgba(113,155,255,.36), transparent 36%), linear-gradient(115deg, #111d4d 0%, #1e347e 58%, #3156a0 100%); box-shadow: 0 22px 45px rgba(25,44,105,.2); color: #fff; }
+    .student-home-top::after { position: absolute; top: -155px; right: -30px; width: 420px; height: 420px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; box-shadow: 0 0 0 35px rgba(255,255,255,.035), 0 0 0 75px rgba(255,255,255,.025); content: ""; pointer-events: none; }
+    .account-avatar { display: grid; place-items: center; flex: 0 0 70px; width: 70px; height: 70px; border: 1px solid rgba(255,255,255,.34); border-radius: 23px; background: rgba(255,255,255,.14); color: #fff; font: 700 22px "Space Grotesk", sans-serif; backdrop-filter: blur(8px); }
+    .student-home-welcome { z-index: 1; min-width: 0; }
+    .student-home-kicker { margin: 0 0 8px; color: #bacaff; font-size: 10px; font-weight: 800; letter-spacing: .18em; }
+    .student-home-welcome h2 { margin: 0; color: #fff; font: 700 clamp(26px, 4vw, 38px) "Space Grotesk", sans-serif; letter-spacing: -.035em; }
+    .student-home-id { margin: 7px 0 0; color: #d4ddf4; font-size: 14px; }
+    .account-badge { z-index: 1; margin-left: auto; padding: 10px 14px; border: 1px solid rgba(255,255,255,.24); border-radius: 999px; background: rgba(255,255,255,.1); color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .student-home-section-title { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin: 30px 2px 13px; }
+    .student-home-section-title h3 { margin: 0; color: #15245d; font: 700 18px "Space Grotesk", sans-serif; }
+    .student-home-section-title p { margin: 0; color: #77819a; font-size: 12px; }
+    .student-account-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; }
+    .student-account-fact { position: relative; min-width: 0; min-height: 104px; padding: 18px; border: 1px solid #e5e9f1; border-radius: 14px; background: #fff; box-shadow: 0 8px 22px rgba(24,41,83,.035); }
+    .student-account-fact span { display: block; color: #77819a; font-size: 10px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+    .student-account-fact strong { display: block; margin-top: 12px; overflow: hidden; color: #1e2d68; font-size: 18px; text-overflow: ellipsis; white-space: nowrap; }
+    .account-quicklinks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .account-quicklinks button { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 116px; padding: 20px 22px; border: 1px solid #e2e7f0; border-radius: 15px; background: #fff; color: #243975; font-size: 15px; font-weight: 700; text-align: left; box-shadow: 0 8px 22px rgba(24,41,83,.04); transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+    .account-quicklinks button::before { display: block; position: absolute; top: 20px; left: 22px; color: #7c8bb9; font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    .account-quicklinks button:first-child { padding-top: 43px; }
+    .account-quicklinks button:first-child::before { content: "ACADEMIC SUPPORT"; }
+    .account-quicklinks button:last-child { padding-top: 43px; }
+    .account-quicklinks button:last-child::before { content: "CAREER EXPLORATION"; }
+    .account-quicklinks button::after { content: "↗"; color: #5570bd; font-size: 23px; }
+    .account-quicklinks button:hover { transform: translateY(-3px); border-color: #b8c5e5; box-shadow: 0 14px 28px rgba(31,52,126,.1); }
+    .placement-dashboard, .model-details-page { max-width: 1160px; margin: 0 auto 42px; }
+    .dashboard-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin: 0 0 20px; }
+    .dashboard-eyebrow { margin: 0 0 8px; color: #347c6c; font-size: 10px; font-weight: 800; letter-spacing: .16em; }
+    .dashboard-heading h2, .model-page-heading h1 { margin: 0; color: #17251f; font: 700 clamp(25px, 3vw, 34px)/1.15 "Space Grotesk", sans-serif; letter-spacing: -.03em; }
+    .dashboard-heading p:not(.dashboard-eyebrow), .model-page-heading > p:last-child { margin: 8px 0 0; color: #737d78; font-size: 14px; line-height: 1.55; }
+    .dashboard-cta { display: inline-flex; align-items: center; gap: 20px; min-height: 44px; padding: 0 17px; border: 0; border-radius: 8px; background: #205d50; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+    .dashboard-cta:hover { background: #17483e; }
+    .dashboard-cta span { font-size: 18px; }
+    .dashboard-stat-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin-bottom: 16px; overflow: hidden; border: 1px solid #e3e7e3; border-radius: 13px; background: #fff; }
+    .dashboard-stat { min-width: 0; padding: 21px 23px; border-right: 1px solid #e8ebe8; }
+    .dashboard-stat:last-child { border-right: 0; }
+    .dashboard-stat > span { display: block; color: #77817b; font-size: 11px; }
+    .dashboard-stat > strong { display: block; margin-top: 9px; color: #202a25; font: 700 clamp(22px, 2.8vw, 29px) "Space Grotesk", sans-serif; white-space: nowrap; }
+    .dashboard-stat > strong small { color: #87918b; font: 500 14px Inter,sans-serif; }
+    .dashboard-stat > small { display: block; margin-top: 3px; color: #89928d; font-size: 10px; }
+    .dashboard-chart-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px; }
+    .dashboard-chart-card, .model-table-card, .model-note-card { min-width: 0; padding: 19px; border: 1px solid #e3e7e3; border-radius: 12px; background: #fff; }
+    .dashboard-chart-title { display: flex; align-items: start; justify-content: space-between; gap: 10px; min-height: 45px; }
+    .dashboard-chart-title h3 { margin: 0; color: #26332d; font: 700 14px "Space Grotesk",sans-serif; }
+    .dashboard-chart-title p { margin: 4px 0 0; color: #858e89; font-size: 10px; line-height: 1.4; }
+    .dashboard-chart-title > span { flex: 0 0 auto; color: #85908a; font-size: 10px; }
+    .text-link { padding: 2px 0; border: 0; background: none; color: #236a59; font-size: 10px; font-weight: 700; cursor: pointer; }
+    .bar-list { display: grid; gap: 16px; padding-top: 18px; }
+    .bar-item > div:first-child { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; color: #59645e; font-size: 11px; }
+    .bar-item strong { color: #29342e; font-size: 11px; }
+    .bar-track { height: 9px; overflow: hidden; border-radius: 99px; background: #edf0ed; }
+    .bar-track i { display: block; height: 100%; border-radius: inherit; }
+    .bar-green { background: #347c6c; }
+    .bar-slate { background: #8f9b95; }
+    .bar-red { background: #c44e4b; }
+    .bar-blue { background: #4267a8; }
+    .score-bars { display: grid; gap: 19px; padding-top: 15px; }
+    .score-bars > div { display: grid; grid-template-columns: 76px minmax(0,1fr) 48px; align-items: center; gap: 10px; color: #5e6963; font-size: 11px; }
+    .score-bars strong { color: #26332d; font-size: 11px; text-align: right; }
+    .group-bars { display: grid; gap: 11px; padding-top: 12px; }
+    .group-bar-row { display: grid; grid-template-columns: 112px minmax(0,1fr); align-items: center; gap: 10px; color: #65706a; font-size: 10px; }
+    .group-bar-row > div { display: flex; flex-direction: column; gap: 3px; }
+    .group-bar-row i { display: block; height: 6px; min-width: 2px; border-radius: 99px; }
+    .chart-legend { display: flex; justify-content: end; gap: 13px; color: #808a84; font-size: 9px; }
+    .chart-legend span { display: flex; align-items: center; gap: 5px; }
+    .chart-legend i { width: 8px; height: 8px; border-radius: 50%; }
+    .legend-green { background: #347c6c; }
+    .legend-slate { background: #8f9b95; }
+    .exploratory-data { margin-top: 42px; }
+    .exploratory-heading { display: flex; align-items: end; justify-content: space-between; gap: 26px; margin: 0 0 18px; }
+    .exploratory-heading h2 { margin: 0; color: #202a25; font: 700 25px "Space Grotesk",sans-serif; letter-spacing: -.025em; }
+    .exploratory-heading > p { max-width: 420px; margin: 0; color: #7c8781; font-size: 11px; line-height: 1.6; }
+    .bar-rust { background: #bd7152; }
+    .legend-rust { background: #bd7152; }
+    .cgpa-bars { display: grid; gap: 10px; padding-top: 12px; }
+    .cgpa-row { display: grid; grid-template-columns: 42px minmax(0,1fr) 62px; align-items: center; gap: 8px; color: #707a74; font-size: 9px; }
+    .cgpa-row small { color: #7d8781; font-size: 9px; text-align: right; white-space: nowrap; }
+    .cgpa-track { display: flex; width: 100%; height: 11px; overflow: hidden; border-radius: 3px; background: #eff1ef; }
+    .cgpa-track i { display: block; height: 100%; }
+    .cgpa-track .bar-green { background: rgba(52,124,108,.82); }
+    .cgpa-track .bar-rust { background: rgba(189,113,82,.82); }
+    .data-availability-note { margin: 19px 0 0; padding: 10px 12px; border-left: 3px solid #d6b36a; background: #fbf8ef; color: #71694f; font-size: 10px; line-height: 1.55; }
+    .dashboard-footnote { margin: 14px 2px 0; color: #818b85; font-size: 10px; line-height: 1.5; }
+    .model-page-heading { margin: 30px 0 22px; }
+    .model-page-heading h1 { font-size: clamp(28px, 3.4vw, 38px); }
+    .model-page-heading > p:last-child { max-width: 780px; }
+    .model-facts { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin-bottom: 18px; overflow: hidden; border: 1px solid #e3e7e3; border-radius: 12px; background: #fff; }
+    .model-facts > div { min-width: 0; padding: 19px; border-right: 1px solid #e8ebe8; }
+    .model-facts > div:last-child { border-right: 0; }
+    .model-facts span { display: block; color: #7c8781; font-size: 10px; }
+    .model-facts strong { display: block; margin-top: 7px; color: #26332d; font-size: 13px; }
+    .model-table-card { padding: 0; overflow: hidden; }
+    .model-table-heading { padding: 18px 20px; border-bottom: 1px solid #e3e7e3; }
+    .model-table-heading h2, .model-note-card h2 { margin: 0; color: #27332d; font: 700 15px "Space Grotesk",sans-serif; }
+    .model-table-heading p { margin: 5px 0 0; color: #7c8781; font-size: 11px; }
+    .model-table-scroll { overflow-x: auto; }
+    .model-table { width: 100%; border-collapse: collapse; font-size: 11px; text-align: left; white-space: nowrap; }
+    .model-table th, .model-table td { padding: 13px 15px; border-bottom: 1px solid #edf0ed; }
+    .model-table thead { background: #f6f8f6; color: #68736d; font-size: 9px; letter-spacing: .04em; text-transform: uppercase; }
+    .model-table tbody th { color: #29342e; }
+    .model-table tbody tr:last-child th, .model-table tbody tr:last-child td { border-bottom: 0; }
+    .model-notes-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 15px; margin-top: 16px; }
+    .model-note-card .dashboard-eyebrow { margin-bottom: 7px; }
+    .model-note-card > p:not(.dashboard-eyebrow) { color: #6e7973; font-size: 12px; line-height: 1.65; }
+    .model-caveat { border-color: #e8d7b5; background: #fffdf8; }
+    .model-caveat .dashboard-cta { margin-top: 4px; }
+    @media (max-width: 760px) {
+      .placement-dashboard, .model-details-page { margin-bottom: 28px; }
+      .dashboard-heading { align-items: start; flex-direction: column; }
+      .dashboard-stat-grid, .model-facts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .dashboard-stat:nth-child(2), .model-facts > div:nth-child(2) { border-right: 0; }
+      .dashboard-stat:nth-child(-n+2), .model-facts > div:nth-child(-n+2) { border-bottom: 1px solid #e8ebe8; }
+      .dashboard-chart-grid, .model-notes-grid { grid-template-columns: 1fr; }
+      .exploratory-heading { align-items: start; flex-direction: column; gap: 8px; }
+      .group-bar-row { grid-template-columns: 100px minmax(0,1fr); }
+    }
+    @media (max-width: 760px) {
+      .student-home-account { margin: 18px auto 26px; }
+      .student-home-top { min-height: 190px; padding: 26px 22px; border-radius: 17px; }
+      .student-home-top::after { right: -230px; }
+      .student-home-section-title { align-items: start; flex-direction: column; gap: 4px; margin-top: 24px; }
+      .student-account-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .account-badge { display: none; }
+      .account-quicklinks { grid-template-columns: 1fr; }
+    }
+
+    .student-college-nav { display: none; }
+    body:not(.admin) .topbar { position: relative; top: auto; height: 86px; padding-inline: max(28px, calc((100% - 1520px) / 2)); border-bottom: 1px solid #e2e5ec; background: #fff; color: #25304b; }
+    body:not(.admin) .brand { color: #1f347e; font-size: 18px; }
+    body:not(.admin) .brand-logo { border-color: #dce2ef; }
+    body:not(.admin) .status { border-color: #e0e4ee; background: #f7f8fb; color: #53617b; }
+    body:not(.admin) .status-dot { background: #25a36f; box-shadow: 0 0 0 3px rgba(37,163,111,.15); }
+    body:not(.admin) .icon-button { border-color: #dce2ef; background: #fff; color: #394665; }
+    body:not(.admin) .student-college-nav { display: flex; justify-content: center; gap: clamp(10px, 2vw, 30px); min-height: 54px; padding: 0 24px; overflow-x: auto; background: #303b7b; }
+    .student-college-nav button { flex: 0 0 auto; padding: 0 10px; border: 0; background: transparent; color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; }
+    .student-college-nav button:hover, .student-college-nav button:focus-visible { background: rgba(255,255,255,.13); outline: none; }
+    .student-college-nav button[aria-selected="true"] { background: rgba(255,255,255,.18); box-shadow: inset 0 -3px #e4b33d; }
+    .student-page { display: none; }
+    .student-page.active { display: block; }
+    @media (max-width: 760px) {
+      body:not(.admin) .topbar { height: 70px; padding: 0 14px; }
+      body:not(.admin) .brand { gap: 8px; font-size: 14px; }
+      body:not(.admin) .brand-logo { width: 32px; height: 32px; }
+      body:not(.admin) .topbar-actions { gap: 6px; }
+      body:not(.admin) .student-college-nav { justify-content: flex-start; min-height: 46px; padding-inline: 8px; }
+    }
+
+    /* Direct entry replaces the earlier slider controls. */
+    .range-row { display: block; }
+    .metric-input { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; outline: none; }
+    .metric-input:focus { border-color: var(--forest); box-shadow: var(--ring); }
+    .metric-input + output { display: none; }
+    .certificate-entry { display: flex; gap: 8px; }
+    .certificate-entry .profile-input { min-width: 0; }
+    .attach-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 42px; padding: 0 12px; border: 1px solid var(--forest); border-radius: 8px; background: var(--forest-soft); color: var(--forest); font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .attach-button:hover { background: var(--forest); color: #fff; }
+    .attach-button i { width: 16px; height: 16px; }
+    .certificate-files { display: grid; gap: 6px; margin-top: 9px; }
+    .certificate-file { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink-soft); font-size: 12px; }
+    .certificate-file i { flex: 0 0 auto; width: 15px; color: var(--forest); }
+    .certificate-file a { min-width: 0; overflow: hidden; color: var(--forest); font-weight: 700; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+    .certificate-file button { display: grid; place-items: center; flex: 0 0 auto; width: 22px; height: 22px; margin-left: auto; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--muted); }
+    .certificate-file button:hover { background: var(--red-bg); color: var(--red); }
+    .company-item { min-height: 210px; }
+    .company-role { min-height: 39px; }
+    .company-requirements { display: grid; gap: 5px; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 12px; }
+    .company-requirements span { overflow-wrap: anywhere; }
+    .company-requirements strong { color: var(--ink); }
+
+    @media (min-width: 1600px) {
+      .topbar { padding-inline: max(48px, calc((100% - 1520px) / 2)); }
+      main { width: min(1680px, calc(100% - 96px)); }
+      .workspace { grid-template-columns: minmax(0, 1.44fr) minmax(420px, .9fr); }
+      .company-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .intro { min-height: 244px; padding: 46px 54px; }
+    }
+
+    @media (max-width: 760px) {
+      .login-screen { grid-template-columns: 1fr; }
+      .login-identity { border-right: 0; border-bottom: 6px solid #d2a438; }
+      main { width: min(100% - 28px, 1520px); padding-top: 20px; }
+      .intro { min-height: auto; padding: 30px 24px; }
+      .topbar { height: 68px; }
+      .status { display: none; }
+    }
+
+    /* Unified blue and white portal theme with the college hero image softened behind every page. */
+    :root {
+      --bg: #f4f7fd;
+      --canvas-glow: radial-gradient(900px 420px at 85% -10%, #e4ecff 0%, rgba(228,236,255,0) 60%);
+      --panel: #fff;
+      --line: #dfe6f3;
+      --line-strong: #bfcce4;
+      --ink: #17264f;
+      --ink-soft: #435477;
+      --muted: #687895;
+      --forest: #244487;
+      --forest-deep: #19346d;
+      --forest-soft: #eaf0fc;
+      --mint: #e0e9fa;
+      --teal: #376bb7;
+      --ring: 0 0 0 4px rgba(48,91,164,.15);
+    }
+    body {
+      background-color: #f4f7fd;
+      background-image: linear-gradient(rgba(246,249,255,.30), rgba(246,249,255,.38)), url("https://image-static.collegedunia.com/public/reviewPhotos/1039635/inbound6850257065776298856.jpg");
+      background-position: center top;
+      background-repeat: no-repeat;
+      background-size: cover;
+      background-attachment: fixed;
+    }
+    .dashboard-eyebrow { color: #4269a8; }
+    .dashboard-cta { background: #244887; }
+    .dashboard-cta:hover { background: #19346d; }
+    .bar-green { background: #386bb4; }
+    .bar-slate { background: #9aafd0; }
+    .bar-rust { background: #6f91c5; }
+    .bar-blue { background: #244887; }
+    .legend-green { background: #386bb4; }
+    .legend-slate { background: #9aafd0; }
+    .legend-rust { background: #6f91c5; }
+    .cgpa-track .bar-green { background: rgba(56,107,180,.88); }
+    .cgpa-track .bar-rust { background: rgba(111,145,197,.82); }
+    .model-caveat { border-color: #cfdaed; background: #f5f8fe; }
+    .company-item.applied { border-color: #4269a8; box-shadow: inset 3px 0 #4269a8; }
+    @media (max-width: 760px) {
+      body { background-attachment: scroll; }
+    }
+  </style>
+</head>
+
+<body>
+  <section class="login-screen" aria-labelledby="login-title">
+    <div class="login-identity">
+      <div class="college-brand">
+        <img src="/college-logo.jpg" alt="Sahrdaya College of Engineering and Technology logo">
+        <span>Sahrdaya College<small>Engineering & Technology</small></span>
+      </div>
+      <div class="login-message">
+        <p>Student success portal</p>
+        <h1>We make the character, rest follows.</h1>
+        <span>Review your placement readiness and identify areas to strengthen.</span>
+      </div>
+      <div class="login-footer">Sahrdaya College of Engineering &amp; Technology</div>
+    </div>
+    <div class="login-panel">
+      <div class="login-overflow">
+        <button type="button" class="login-overflow-button" id="login-overflow-button" aria-label="More login options" aria-haspopup="menu" aria-expanded="false"><i data-lucide="ellipsis"></i></button>
+        <div class="login-overflow-menu" id="login-overflow-menu" role="menu" hidden>
+          <button type="button" role="menuitem" data-login-mode="student">Student sign in</button>
+          <button type="button" role="menuitem" data-login-mode="admin">Placement cell sign in</button>
+        </div>
+      </div>
+      <div class="login-mode" role="group" aria-label="Portal access type">
+        <button class="active" type="button" data-login-mode="student"><i data-lucide="graduation-cap"></i>Student</button>
+        <button type="button" data-login-mode="admin"><i data-lucide="shield-check"></i>Placement cell</button>
+      </div>
+      <form class="login-form" id="login-form">
+        <div class="login-college">
+          <img src="/college-logo.jpg" alt="">
+          <span>Student Portal</span>
+        </div>
+        <h2 id="login-title">Welcome back</h2>
+        <p>Sign in to view your assessment workspace.</p>
+        <div class="login-field"><label for="student-name">Student name</label><input id="student-name" autocomplete="name" required></div>
+        <div class="login-field"><label for="student-id">Register number</label><input id="student-id" autocomplete="username" required></div>
+        <div class="login-field"><label for="student-password">Password</label><input id="student-password" type="password" autocomplete="current-password" required></div>
+        <button class="login-submit" type="submit"><i data-lucide="log-in"></i>Sign in</button>
+        <p class="login-error" id="login-error" aria-live="polite"></p>
+      </form>
+      <form class="login-form" id="admin-login-form">
+        <div class="login-college">
+          <img src="/college-logo.jpg" alt="">
+          <span>Placement Cell</span>
+        </div>
+        <h2>Admin access</h2>
+        <p>Sign in to search the student skill directory.</p>
+        <div class="login-field"><label for="admin-username">Username</label><input id="admin-username" autocomplete="username" required></div>
+        <div class="login-field"><label for="admin-password">Password</label><input id="admin-password" type="password" autocomplete="current-password" required></div>
+        <button class="login-submit" type="submit"><i data-lucide="shield-check"></i>Open placement cell</button>
+        <p class="login-error" id="admin-login-error" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+
+  <div class="shell app-shell">
+    <header class="topbar">
+      <a class="brand" href="/">
+        <img class="brand-logo" src="/college-logo.jpg" alt="Sahrdaya College logo">
+        Sahrdaya College of Engineering &amp; Technology
+      </a>
+      <div class="topbar-actions"><div class="status"><span class="status-dot"></span><span id="session-name">Predictor ready</span></div><button class="icon-button" id="logout" type="button" title="Sign out" aria-label="Sign out"><i data-lucide="log-out"></i></button></div>
+    </header>
+    <nav class="student-college-nav" role="tablist" aria-label="Student portal pages">
+      <button type="button" role="tab" data-student-view="home" aria-selected="true">Overview</button>
+      <button type="button" role="tab" data-student-view="backlog" aria-selected="false">Make a prediction</button>
+      <button type="button" role="tab" data-student-view="companies" aria-selected="false">Companies</button>
+      <button type="button" role="tab" data-student-view="model" aria-selected="false">Model details</button>
+    </nav>
+
+    <section class="admin-dashboard" aria-labelledby="admin-title">
+      <div class="admin-hero">
+        <div><h1 id="admin-title">Placement cell directory</h1><p>Find students whose current skills and eligibility match your drive criteria.</p></div>
+        <span class="admin-count" id="admin-count">0 students</span>
+      </div>
+      <div class="admin-filters">
+        <input id="admin-skill-search" type="search" placeholder="Search skills, certificates, or applied company">
+        <select id="admin-skill-type"><option value="all">All profile details</option><option value="software">Software skills</option><option value="hardware">Hardware skills</option><option value="certificates">Certificates</option></select>
+        <input id="admin-min-cgpa" type="number" min="0" max="10" step="0.1" placeholder="Minimum CGPA">
+        <select id="admin-sort" aria-label="Sort students"><option value="name">Name A to Z</option><option value="cgpa-desc">CGPA high to low</option><option value="cgpa-asc">CGPA low to high</option></select>
+        <button class="button secondary" id="admin-download" type="button" disabled>Download XLS</button>
+      </div>
+      <div class="student-directory" id="student-directory"></div>
+    </section>
+
+    <dialog class="resume-dialog" id="student-resume" aria-labelledby="resume-name">
+      <article class="resume-sheet">
+        <div class="resume-actions">
+          <button class="button secondary" id="resume-print" type="button">Print / Save PDF</button>
+          <button class="button secondary" id="resume-close" type="button">Close</button>
+        </div>
+        <div id="resume-content"></div>
+      </article>
+    </dialog>
+
+    <main class="student-main">
+      <div class="student-page active" id="student-page-home" data-student-page="home">
+      <section class="student-home-account" id="student-account-overview" aria-label="Student account overview">
+        <div class="student-home-top">
+          <div class="account-avatar" id="student-account-avatar">ST</div>
+          <div class="student-home-welcome">
+            <p class="student-home-kicker">STUDENT ACCOUNT</p>
+            <h2>Welcome, <span id="student-account-name">Student</span></h2>
+            <p class="student-home-id" id="student-account-id">Your placement workspace</p>
+          </div>
+          <span class="account-badge">Placement workspace</span>
+        </div>
+        <div class="student-home-section-title"><h3>Your academic snapshot</h3><p>Profile details at a glance</p></div>
+        <div class="student-account-facts">
+          <div class="student-account-fact"><span>Department</span><strong id="student-account-department">Not set</strong></div>
+          <div class="student-account-fact"><span>Semester</span><strong id="student-account-semester">Not set</strong></div>
+          <div class="student-account-fact"><span>CGPA</span><strong id="student-account-cgpa">Not set</strong></div>
+          <div class="student-account-fact"><span>Register number</span><strong id="student-account-register">Not set</strong></div>
+        </div>
+        <div class="student-home-section-title"><h3>Plan your next step</h3><p>Tools to support your placement journey</p></div>
+        <nav class="account-quicklinks" aria-label="Student account shortcuts">
+          <button type="button" data-student-view="backlog">Check backlog prediction &amp; advice</button>
+          <button type="button" data-student-view="companies">Explore companies</button>
+        </nav>
+      </section>
+      <section class="placement-dashboard" aria-labelledby="dashboard-title">
+        <header class="dashboard-heading">
+          <div><p class="dashboard-eyebrow">STUDENT OUTCOMES / MODEL DASHBOARD</p><h2 id="dashboard-title">Placement insights</h2><p>Summary of the supplied student dataset and saved evaluation report.</p></div>
+          <button type="button" class="dashboard-cta" data-student-view="backlog">Open prediction form <span aria-hidden="true">→</span></button>
+        </header>
+        <div class="dashboard-stat-grid">
+          <article class="dashboard-stat"><span>Training records</span><strong>1,000</strong><small>Supplied dataset</small></article>
+          <article class="dashboard-stat"><span>Backlog model accuracy</span><strong>90.0%</strong><small>200 record test split</small></article>
+          <article class="dashboard-stat"><span>Placement model accuracy</span><strong>82.5%</strong><small>200 record test split</small></article>
+          <article class="dashboard-stat"><span>Placed in dataset</span><strong>475 <small>/ 1,000</small></strong><small>Observed placement labels</small></article>
+        </div>
+        <div class="dashboard-chart-grid">
+          <article class="dashboard-chart-card">
+            <div class="dashboard-chart-title"><div><h3>Student placement outcomes</h3><p>Observed labels in the supplied dataset</p></div><span>1,000 records</span></div>
+            <div class="bar-list">
+              <div class="bar-item"><div><span>Placed</span><strong>475 · 47.5%</strong></div><div class="bar-track"><i class="bar-green" style="width:47.5%"></i></div></div>
+              <div class="bar-item"><div><span>Not placed</span><strong>525 · 52.5%</strong></div><div class="bar-track"><i class="bar-slate" style="width:52.5%"></i></div></div>
+            </div>
+          </article>
+          <article class="dashboard-chart-card">
+            <div class="dashboard-chart-title"><div><h3>Backlog distribution</h3><p>Students grouped by recorded backlog status</p></div><span>1,000 records</span></div>
+            <div class="bar-list">
+              <div class="bar-item"><div><span>No backlog</span><strong>766 · 76.6%</strong></div><div class="bar-track"><i class="bar-green" style="width:76.6%"></i></div></div>
+              <div class="bar-item"><div><span>Has backlog</span><strong>234 · 23.4%</strong></div><div class="bar-track"><i class="bar-red" style="width:23.4%"></i></div></div>
+            </div>
+          </article>
+          <article class="dashboard-chart-card">
+            <div class="dashboard-chart-title"><div><h3>Evaluation scores</h3><p>Saved 80/20 stratified test report</p></div><button class="text-link" type="button" data-student-view="model">See model details →</button></div>
+            <div class="score-bars">
+              <div><span>Backlog</span><div class="bar-track"><i class="bar-blue" style="width:90%"></i></div><strong>90.0%</strong></div>
+              <div><span>Placement</span><div class="bar-track"><i class="bar-blue" style="width:82.5%"></i></div><strong>82.5%</strong></div>
+            </div>
+          </article>
+          <article class="dashboard-chart-card">
+            <div class="dashboard-chart-title"><div><h3>Average student measures</h3><p>Observed averages by placement label · scale normalized for display</p></div></div>
+            <div class="group-bars">
+              <div class="group-bar-row"><span>CGPA</span><div><i class="bar-green" style="width:79%" title="Placed: 7.90 / 10"></i><i class="bar-slate" style="width:69.4%" title="Not placed: 6.94 / 10"></i></div></div>
+              <div class="group-bar-row"><span>Communication</span><div><i class="bar-green" style="width:59.7%" title="Placed: 5.97 / 10"></i><i class="bar-slate" style="width:50.7%" title="Not placed: 5.07 / 10"></i></div></div>
+              <div class="group-bar-row"><span>Coding</span><div><i class="bar-green" style="width:63.8%" title="Placed: 6.38 / 10"></i><i class="bar-slate" style="width:49.2%" title="Not placed: 4.92 / 10"></i></div></div>
+              <div class="group-bar-row"><span>Aptitude</span><div><i class="bar-green" style="width:71.5%" title="Placed: 71.47 / 100"></i><i class="bar-slate" style="width:59.8%" title="Not placed: 59.76 / 100"></i></div></div>
+              <div class="chart-legend"><span><i class="legend-green"></i>Placed</span><span><i class="legend-slate"></i>Not placed</span></div>
+            </div>
+          </article>
+        </div>
+        <p class="dashboard-footnote">Dataset summaries describe this sample and are not personal predictions. Model scores come from the saved evaluation report.</p>
+        <section class="exploratory-data" aria-labelledby="exploratory-title">
+          <header class="exploratory-heading"><div><p class="dashboard-eyebrow">EXPLORATORY DATA</p><h2 id="exploratory-title">What the records show</h2></div><p>These are associations in the supplied data, not evidence that any feature causes placement.</p></header>
+          <div class="dashboard-chart-grid">
+            <article class="dashboard-chart-card">
+              <div class="dashboard-chart-title"><div><h3>Placement outcomes</h3><p>Observed labels in the 1,000-record dataset</p></div><span>Students</span></div>
+              <div class="bar-list">
+                <div class="bar-item"><div><span>Not placed</span><strong>525</strong></div><div class="bar-track"><i class="bar-rust" style="width:52.5%"></i></div></div>
+                <div class="bar-item"><div><span>Placed</span><strong>475</strong></div><div class="bar-track"><i class="bar-green" style="width:47.5%"></i></div></div>
+              </div>
+            </article>
+            <article class="dashboard-chart-card">
+              <div class="dashboard-chart-title"><div><h3>Placement rate by internship</h3><p>Observed placement rate by internship experience</p></div><span>Percent</span></div>
+              <div class="bar-list">
+                <div class="bar-item"><div><span>No internship · 486 students</span><strong>40.5%</strong></div><div class="bar-track"><i class="bar-rust" style="width:40.5%"></i></div></div>
+                <div class="bar-item"><div><span>Internship · 514 students</span><strong>54.1%</strong></div><div class="bar-track"><i class="bar-green" style="width:54.1%"></i></div></div>
+              </div>
+            </article>
+            <article class="dashboard-chart-card">
+              <div class="dashboard-chart-title"><div><h3>CGPA distribution</h3><p>Record counts by CGPA band · bars scaled to largest band</p></div><span>Placed / not</span></div>
+              <div class="cgpa-bars">
+                <div class="cgpa-row"><span>5–6</span><div class="cgpa-track"><i class="bar-green" style="width:23.2%"></i><i class="bar-rust" style="width:76.8%"></i></div><small>49 / 162</small></div>
+                <div class="cgpa-row"><span>6–6.5</span><div class="cgpa-track"><i class="bar-green" style="width:9%"></i><i class="bar-rust" style="width:40.8%"></i></div><small>19 / 86</small></div>
+                <div class="cgpa-row"><span>6.5–7</span><div class="cgpa-track"><i class="bar-green" style="width:11.4%"></i><i class="bar-rust" style="width:36.5%"></i></div><small>24 / 77</small></div>
+                <div class="cgpa-row"><span>7–7.5</span><div class="cgpa-track"><i class="bar-green" style="width:35.5%"></i><i class="bar-rust" style="width:12.8%"></i></div><small>75 / 27</small></div>
+                <div class="cgpa-row"><span>7.5–8</span><div class="cgpa-track"><i class="bar-green" style="width:31.8%"></i><i class="bar-rust" style="width:15.6%"></i></div><small>67 / 33</small></div>
+                <div class="cgpa-row"><span>8–8.5</span><div class="cgpa-track"><i class="bar-green" style="width:37.9%"></i><i class="bar-rust" style="width:14.7%"></i></div><small>80 / 31</small></div>
+                <div class="cgpa-row"><span>8.5–9</span><div class="cgpa-track"><i class="bar-green" style="width:28.9%"></i><i class="bar-rust" style="width:19.4%"></i></div><small>61 / 41</small></div>
+                <div class="cgpa-row"><span>9–10</span><div class="cgpa-track"><i class="bar-green" style="width:47.4%"></i><i class="bar-rust" style="width:32.2%"></i></div><small>100 / 68</small></div>
+                <div class="chart-legend"><span><i class="legend-green"></i>Placed</span><span><i class="legend-rust"></i>Not placed</span></div>
+              </div>
+            </article>
+            <article class="dashboard-chart-card">
+              <div class="dashboard-chart-title"><div><h3>Placement by department</h3><p>One department appears in the supplied records</p></div><span>Observed rate</span></div>
+              <div class="bar-list">
+                <div class="bar-item"><div><span>Computer Science (CS) · 1,000 students</span><strong>47.5%</strong></div><div class="bar-track"><i class="bar-green" style="width:47.5%"></i></div></div>
+              </div>
+              <p class="data-availability-note">A degree field and other department/branch records are not present, so comparisons across degree or branch cannot be shown.</p>
+            </article>
+          </div>
+        </section>
+      </section>
+      </div>
+      <div class="student-page" id="student-page-backlog" data-student-page="backlog">
+      <section class="intro">
+        <div>
+          <p class="eyebrow">Student readiness assessment</p>
+          <h1>Backlog Prediction &amp; Advice</h1>
+          <p>Enter your academic details to review subject backlog risk, placement readiness, and recommended next steps.</p>
+        </div>
+        <div class="chip"><i data-lucide="gauge"></i>13 profile signals</div>
+      </section>
+
+      <div class="workspace">
+        <!-- ======================= FORM ======================= -->
+        <form class="panel form-panel" id="prediction-form">
+          <div class="panel-head">
+            <h2>Student profile</h2>
+            <span class="step">Update the values below</span>
+          </div>
+
+          <div class="form-grid">
+            <section class="form-section">
+              <div class="section-label"><span class="icon-box"><i data-lucide="book-open"></i></span>Academic record
+              </div>
+
+              <div class="field">
+                <div class="field-label-row"><label for="department">Department</label></div>
+                <select id="department">
+                  <option value="CSE">Computer Science</option>
+                  <option value="ECE">Electronics & Communication</option>
+                  <option value="EEE">Electrical & Electronics</option>
+                  <option value="IT">Information Technology</option>
+                  <option value="ME">Mechanical</option>
+                  <option value="CE">Civil</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <div class="field-label-row"><label for="semester">Current semester</label></div>
+                <select id="semester">
+                  <option value="3">Semester 3</option>
+                  <option value="4">Semester 4</option>
+                  <option value="5" selected>Semester 5</option>
+                  <option value="6">Semester 6</option>
+                  <option value="7">Semester 7</option>
+                  <option value="8">Semester 8</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <div class="field-label-row"><label for="cgpa">CGPA</label></div>
+                <div class="range-row"><input id="cgpa" type="range" min="5" max="10" step="0.1" value="7.2"><output
+                    for="cgpa">7.2</output></div>
+              </div>
+
+              <div class="field">
+                <div class="field-label-row"><label for="attendance">Attendance</label></div>
+                <div class="range-row"><input id="attendance" type="range" min="50" max="100" value="80"><output
+                    for="attendance">80%</output></div>
+              </div>
+
+              <div class="field">
+                <div class="field-label-row"><label for="internal">Internal marks</label></div>
+                <div class="range-row"><input id="internal" type="range" min="30" max="100" value="65"><output
+                    for="internal">65</output></div>
+              </div>
+
+              <div class="field">
+                <div class="field-label-row"><label for="study">Study hours per day</label></div>
+                <div class="range-row"><input id="study" type="range" min="1" max="10" value="4"><output for="study">4
+                    h</output></div>
+              </div>
+            </section>
+
+            <section class="form-section">
+              <div class="section-label"><span class="icon-box"><i data-lucide="code-2"></i></span>Career readiness
+              </div>
+
+              <div class="field">
+                <div class="field-label-row"><label for="communication">Communication skill</label></div>
+                <div class="range-row"><input id="communication" type="range" min="1" max="10" value="6"><output
+                    for="communication">6 / 10</output></div>
+              </div>
+
+              <div class="field">
+                <div class="field-label-row"><label for="technical">Technical skill</label></div>
+                <div class="range-row"><input id="technical" type="range" min="1" max="10" value="6"><output
+                    for="technical">6 / 10</output></div>
+              </div>
+
+              <div class="field">
+                <div class="field-label-row"><label for="coding">Coding skill</label></div>
+                <div class="range-row"><input id="coding" type="range" min="1" max="10" value="6"><output for="coding">6
+                    / 10</output></div>
+              </div>
+
+              <div class="field">
+                <div class="field-label-row"><label for="aptitude">Aptitude score</label></div>
+                <div class="range-row"><input id="aptitude" type="range" min="30" max="100" value="65"><output
+                    for="aptitude">65</output></div>
+              </div>
+
+              <div class="field">
+                <div class="field-label-row"><label for="projects">Completed projects</label></div>
+                <div class="range-row"><input id="projects" type="range" min="0" max="5" value="1"><output
+                    for="projects">1</output></div>
+              </div>
+
+              <div class="field">
+                <div class="field-label-row"><label for="certifications">Certifications</label></div>
+                <div class="range-row"><input id="certifications" type="range" min="0" max="6" value="1"><output
+                    for="certifications">1</output></div>
+              </div>
+            </section>
+
+            <section class="form-section full">
+              <div class="section-label"><span class="icon-box"><i data-lucide="badge-check"></i></span>Skills and credentials</div>
+              <div class="form-grid">
+                <div class="field">
+                  <div class="field-label-row"><label for="software-skill-input">Software skills</label></div>
+                  <input class="profile-input" id="software-skill-input" placeholder="e.g. Python, React, SQL" autocomplete="off">
+                  <p class="profile-help">Press Enter or use a comma to add each skill.</p>
+                  <div class="skill-tags" id="software-skill-tags"></div>
+                </div>
+                <div class="field">
+                  <div class="field-label-row"><label for="hardware-skill-input">Hardware skills</label></div>
+                  <input class="profile-input" id="hardware-skill-input" placeholder="e.g. Arduino, VLSI, IoT" autocomplete="off">
+                  <p class="profile-help">Press Enter or use a comma to add each skill.</p>
+                  <div class="skill-tags" id="hardware-skill-tags"></div>
+                </div>
+                <div class="field">
+                  <div class="field-label-row"><label for="certificate-input">Certificates</label></div>
+                  <div class="certificate-entry"><input class="profile-input" id="certificate-input" placeholder="e.g. AWS Cloud Practitioner" autocomplete="off"><label class="attach-button" for="certificate-file"><i data-lucide="paperclip"></i>Attach</label><input id="certificate-file" type="file" accept=".pdf,.png,.jpg,.jpeg" hidden></div>
+                  <p class="profile-help">Add certificates one at a time.</p>
+                  <div class="skill-tags" id="certificate-tags"></div>
+                  <div class="certificate-files" id="certificate-files"></div>
+                  <p class="profile-help" id="certificate-upload-status" aria-live="polite"></p>
+                </div>
+                <div class="field">
+                  <div class="field-label-row"><label for="applied-company">Applied company</label></div>
+                  <input class="profile-input" id="applied-company" placeholder="Search or enter a company name" autocomplete="organization">
+                  <p class="profile-help">Your company is marked in the finder below.</p>
+                </div>
+                <div class="field">
+                  <div class="field-label-row"><label for="resume-email">Resume email</label></div>
+                  <input class="profile-input" id="resume-email" type="email" placeholder="name@example.com" autocomplete="email">
+                </div>
+                <div class="field">
+                  <div class="field-label-row"><label for="resume-phone">Phone</label></div>
+                  <input class="profile-input" id="resume-phone" type="tel" placeholder="Phone number" autocomplete="tel">
+                </div>
+                <div class="field">
+                  <div class="field-label-row"><label for="resume-location">Location</label></div>
+                  <input class="profile-input" id="resume-location" placeholder="City, State" autocomplete="address-level2">
+                </div>
+                <div class="field" style="grid-column:1/-1">
+                  <div class="field-label-row"><label for="resume-pdf-input">Resume PDF</label></div>
+                  <div class="certificate-entry"><input class="profile-input" id="resume-pdf-name" placeholder="No resume PDF uploaded" readonly><label class="attach-button" for="resume-pdf-input"><i data-lucide="file-up"></i>Upload PDF</label><input id="resume-pdf-input" type="file" accept="application/pdf,.pdf" hidden></div>
+                  <p class="profile-help" id="resume-pdf-status" aria-live="polite">Upload a PDF resume (maximum 10 MB).</p>
+                </div>
+                <div class="field" style="grid-column:1/-1">
+                  <div class="field-label-row"><label for="resume-about">About me</label></div>
+                  <textarea class="profile-textarea" id="resume-about" placeholder="Write a short professional summary about your interests, strengths, and career goals."></textarea>
+                </div>
+                <div class="field" style="grid-column:1/-1">
+                  <div class="field-label-row"><label for="resume-project-details">Projects</label></div>
+                  <textarea class="profile-textarea" id="resume-project-details" placeholder="Add project names, technologies, and a short description."></textarea>
+                </div>
+                <div class="field" style="grid-column:1/-1">
+                  <div class="field-label-row"><label for="resume-experience">Work experience</label></div>
+                  <textarea class="profile-textarea" id="resume-experience" placeholder="Add role, organization, dates, and key contributions."></textarea>
+                </div>
+                <div class="field" style="grid-column:1/-1">
+                  <div class="field-label-row"><label for="resume-achievements">Achievements</label></div>
+                  <textarea class="profile-textarea" id="resume-achievements" placeholder="Add awards, publications, leadership, or other achievements."></textarea>
+                </div>
+              </div>
+            </section>
+
+            <section class="form-section full">
+              <div class="section-label"><span class="icon-box"><i
+                    data-lucide="briefcase-business"></i></span>Experience</div>
+              <label>Internship experience</label>
+              <div style="margin-top:10px;" class="binary" role="group" aria-label="Internship experience">
+                <button type="button" class="active" data-internship="No"><i data-lucide="circle-dashed"></i>No
+                  internship yet</button>
+                <button type="button" data-internship="Yes"><i data-lucide="badge-check"></i>Completed
+                  internship</button>
+              </div>
+            </section>
+
+            <section class="form-section full">
+              <div class="section-label"><span class="icon-box"><i data-lucide="book-marked"></i></span>Subject-wise
+                performance
+              </div>
+              <p class="subject-mark-guide"><strong>Internal mark guide:</strong> minimum safe mark is 24/40. Below 24 is high danger; 24–27 is medium risk; 28+ is safe.</p>
+              <div class="subject-grid">
+                <div class="subject-card">
+                  <h3>AI</h3>
+                  <div class="field">
+                    <div class="field-label-row"><label for="ai-internal">Internal marks · minimum safe 24/40</label></div>
+                    <div class="range-row"><input id="ai-internal" type="range" min="16" max="40" value="28"><output
+                        for="ai-internal">28</output></div>
+                  </div>
+                  <div class="field">
+                    <div class="field-label-row"><label for="ai-hours">Study hours / week</label></div>
+                    <div class="range-row"><input id="ai-hours" type="range" min="1" max="15" value="8"><output
+                        for="ai-hours">8 h</output></div>
+                  </div>
+                </div>
+                <div class="subject-card">
+                  <h3>Machine Learning</h3>
+                  <div class="field">
+                    <div class="field-label-row"><label for="ml-internal">Internal marks · minimum safe 24/40</label></div>
+                    <div class="range-row"><input id="ml-internal" type="range" min="16" max="40" value="28"><output
+                        for="ml-internal">28</output></div>
+                  </div>
+                  <div class="field">
+                    <div class="field-label-row"><label for="ml-hours">Study hours / week</label></div>
+                    <div class="range-row"><input id="ml-hours" type="range" min="1" max="15" value="8"><output
+                        for="ml-hours">8 h</output></div>
+                  </div>
+                </div>
+                <div class="subject-card">
+                  <h3>Computer Networks</h3>
+                  <div class="field">
+                    <div class="field-label-row"><label for="cn-internal">Internal marks · minimum safe 24/40</label></div>
+                    <div class="range-row"><input id="cn-internal" type="range" min="16" max="40" value="28"><output
+                        for="cn-internal">28</output></div>
+                  </div>
+                  <div class="field">
+                    <div class="field-label-row"><label for="cn-hours">Study hours / week</label></div>
+                    <div class="range-row"><input id="cn-hours" type="range" min="1" max="15" value="8"><output
+                        for="cn-hours">8 h</output></div>
+                  </div>
+                </div>
+                <div class="subject-card">
+                  <h3>Compiler Design</h3>
+                  <div class="field">
+                    <div class="field-label-row"><label for="cd-internal">Internal marks · minimum safe 24/40</label></div>
+                    <div class="range-row"><input id="cd-internal" type="range" min="16" max="40" value="28"><output
+                        for="cd-internal">28</output></div>
+                  </div>
+                  <div class="field">
+                    <div class="field-label-row"><label for="cd-hours">Study hours / week</label></div>
+                    <div class="range-row"><input id="cd-hours" type="range" min="1" max="15" value="8"><output
+                        for="cd-hours">8 h</output></div>
+                  </div>
+                </div>
+                <div class="subject-card">
+                  <h3>Web Technology</h3>
+                  <div class="field">
+                    <div class="field-label-row"><label for="web-internal">Internal marks · minimum safe 24/40</label></div>
+                    <div class="range-row"><input id="web-internal" type="range" min="16" max="40" value="28"><output
+                        for="web-internal">28</output></div>
+                  </div>
+                  <div class="field">
+                    <div class="field-label-row"><label for="web-hours">Study hours / week</label></div>
+                    <div class="range-row"><input id="web-hours" type="range" min="1" max="15" value="8"><output
+                        for="web-hours">8 h</output></div>
+                  </div>
+                </div>
+                <div class="subject-card">
+                  <h3>Mini Project</h3>
+                  <div class="field">
+                    <div class="field-label-row"><label for="mp-internal">Internal marks · minimum safe 24/40</label></div>
+                    <div class="range-row"><input id="mp-internal" type="range" min="16" max="40" value="28"><output
+                        for="mp-internal">28</output></div>
+                  </div>
+                  <div class="field">
+                    <div class="field-label-row"><label for="mp-hours">Study hours / week</label></div>
+                    <div class="range-row"><input id="mp-hours" type="range" min="1" max="15" value="8"><output
+                        for="mp-hours">8 h</output></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div class="actions">
+            <button class="button secondary" type="reset"><i data-lucide="rotate-ccw"></i>Reset</button>
+            <button class="button primary" id="predict" type="submit"><i data-lucide="sparkles"></i>Run
+              assessment</button>
+          </div>
+        </form>
+
+        <!-- ======================= RESULTS ======================= -->
+        <aside class="panel results-panel" id="results-panel" aria-live="polite">
+          <div class="result-head">
+            <h2>Assessment results</h2>
+            <p>Results are based on your current profile.</p>
+          </div>
+          <div class="api-note" id="api-note"></div>
+
+          <div class="empty" id="empty-state">
+            <div class="empty-illustration"><i data-lucide="chart-no-axes-gantt"></i></div>
+            <strong>Your profile summary will appear here</strong>
+            <span>Run an assessment after completing the form.</span>
+          </div>
+
+          <div class="result-content" id="result-content">
+            <div class="gauge-grid">
+              <article class="outcome ok" id="backlog-outcome">
+                <div class="outcome-name"><i data-lucide="circle-alert"></i>Backlog risk</div>
+                <div class="gauge">
+                  <div class="gauge-svg">
+                    <svg width="100" height="100" viewBox="0 0 100 100">
+                      <circle class="gauge-track" cx="50" cy="50" r="45"></circle>
+                      <circle class="gauge-fill" id="backlog-meter" cx="50" cy="50" r="45"></circle>
+                    </svg>
+                    <div class="gauge-center"><strong id="backlog-probability">0%</strong><small>risk</small></div>
+                  </div>
+                  <div class="outcome-copy">
+                    <strong id="backlog-label">Low risk</strong>
+                    <small id="backlog-copy">Your record looks steady.</small>
+                  </div>
+                </div>
+                <div class="prob-bar-wrap"><div class="prob-bar" id="backlog-bar"></div></div>
+              </article>
+
+              <article class="outcome ok" id="placement-outcome">
+                <div class="outcome-name"><i data-lucide="target"></i>Placement</div>
+                <div class="gauge">
+                  <div class="gauge-svg">
+                    <svg width="100" height="100" viewBox="0 0 100 100">
+                      <circle class="gauge-track" cx="50" cy="50" r="45"></circle>
+                      <circle class="gauge-fill" id="placement-meter" cx="50" cy="50" r="45"></circle>
+                    </svg>
+                    <div class="gauge-center"><strong id="placement-probability">0%</strong><small>chance</small></div>
+                  </div>
+                  <div class="outcome-copy">
+                    <strong id="placement-label">Promising</strong>
+                    <small id="placement-copy">Continue building your profile.</small>
+                  </div>
+                </div>
+                <div class="prob-bar-wrap"><div class="prob-bar" id="placement-bar"></div></div>
+              </article>
+            </div>
+
+            <section class="subject-results">
+              <div class="subject-results-head">
+                <h3><i data-lucide="book-marked"></i>Subject backlog outlook</h3>
+                <span class="count-badge" id="subject-count-badge">0 at risk</span>
+              </div>
+              <div class="subject-list" id="subject-list"></div>
+            </section>
+
+            <section class="insights">
+              <div class="insights-head"><i data-lucide="lightbulb"></i>Recommended focus</div>
+              <div id="tips"></div>
+            </section>
+          </div>
+        </aside>
+      </div>
+      </div>
+      <div class="student-page" id="student-page-companies" data-student-page="companies">
+      <section class="panel company-finder" aria-labelledby="company-finder-title">
+        <div class="company-finder-head">
+          <div>
+            <h2 id="company-finder-title"><i data-lucide="building-2"></i>Company finder</h2>
+            <p>Search past placement opportunities and see the roles that align with your profile.</p>
+          </div>
+          <label class="company-search"><i data-lucide="search"></i><input id="company-search" type="search" placeholder="Search company or role"></label>
+        </div>
+        <div class="company-list" id="company-list"></div>
+      </section>
+      </div>
+      <div class="student-page" id="student-page-model" data-student-page="model">
+        <section class="model-details-page" aria-labelledby="model-details-title">
+          <header class="model-page-heading"><p class="dashboard-eyebrow">EVALUATION / TRANSPARENCY</p><h1 id="model-details-title">How the models were evaluated</h1><p>Saved evaluation metrics use a stratified 80/20 split of the supplied student dataset. The web prediction form currently uses a separate scoring formula.</p></header>
+          <div class="model-facts">
+            <div><span>Evaluated model</span><strong>Random Forest classifier</strong></div>
+            <div><span>Evaluation split</span><strong>80% train · 20% test</strong></div>
+            <div><span>Training features</span><strong>13 · Student_ID excluded</strong></div>
+            <div><span>Dataset</span><strong>1,000 student records</strong></div>
+          </div>
+          <article class="model-table-card">
+            <div class="model-table-heading"><h2>Saved test-set performance</h2><p>Each outcome was evaluated separately using 200 test records.</p></div>
+            <div class="model-table-scroll"><table class="model-table"><thead><tr><th>Outcome</th><th>Accuracy</th><th>Precision · positive</th><th>Recall · positive</th><th>F1 · positive</th><th>Test records</th></tr></thead><tbody>
+              <tr><th>Backlog</th><td>90.0%</td><td>96.6%</td><td>59.6%</td><td>73.7%</td><td>200</td></tr>
+              <tr><th>Placement</th><td>82.5%</td><td>78.3%</td><td>87.4%</td><td>82.6%</td><td>200</td></tr>
+            </tbody></table></div>
+          </article>
+          <div class="model-notes-grid">
+            <article class="model-note-card"><p class="dashboard-eyebrow">MODEL INTERPRETATION</p><h2>Feature importance</h2><p>The saved evaluation file does not include feature-importance measurements. The Overview page shows observed group averages only; those comparisons do not establish cause or feature influence.</p></article>
+            <article class="model-note-card model-caveat"><p class="dashboard-eyebrow">LIVE PREDICTION</p><h2>What the form uses</h2><p>The current Node.js <code>/predict</code> endpoint calculates backlog and placement estimates using a fixed scoring formula. The Random Forest figures above describe saved offline model evaluation and are not the model currently called by the form.</p><button type="button" class="dashboard-cta" data-student-view="backlog">Make a prediction <span aria-hidden="true">→</span></button></article>
+          </div>
+          <p class="dashboard-footnote">Evaluation file: <code>model_evaluation.json</code>. Dataset: <code>Student_Backlog_Placement_Dataset_No_Subject_Attendance.csv</code>. Scores are estimates and do not guarantee individual employment outcomes.</p>
+        </section>
+      </div>
+    </main>
+
+    <footer class="student-footer">Placement Compass uses your academic and professional signals for an indicative assessment.</footer>
+  </div>
+
+  <script>
+    const loginForm = document.querySelector('#login-form');
+    const loginError = document.querySelector('#login-error');
+    const adminLoginForm = document.querySelector('#admin-login-form');
+    const adminLoginError = document.querySelector('#admin-login-error');
+    const loginPanel = document.querySelector('.login-panel');
+    const sessionName = document.querySelector('#session-name');
+    const savedStudent = sessionStorage.getItem('placement-portal-student');
+    const savedAdmin = sessionStorage.getItem('placement-portal-admin');
+
+    function enterPortal(name, admin) {
+      document.body.classList.add('authenticated');
+      document.body.classList.toggle('admin', Boolean(admin));
+      sessionName.textContent = name;
+      if (!admin) renderStudentAccount(name);
+    }
+
+    function renderStudentAccount(name) {
+      let account = {};
+      try { account = JSON.parse(sessionStorage.getItem('placement-portal-user') || '{}'); } catch (_) { }
+      const studentName = account.name || name || 'Student';
+      const initials = studentName.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'ST';
+      document.querySelector('#student-account-avatar').textContent = initials;
+      document.querySelector('#student-account-name').textContent = studentName;
+      document.querySelector('#student-account-id').textContent = account.registerNumber ? 'Register number: ' + account.registerNumber : 'Your placement workspace';
+      document.querySelector('#student-account-register').textContent = account.registerNumber || 'Not set';
+      const department = document.querySelector('#department');
+      const semester = document.querySelector('#semester');
+      const cgpa = document.querySelector('#cgpa');
+      document.querySelector('#student-account-department').textContent = department?.selectedOptions[0]?.textContent.trim() || 'Not set';
+      document.querySelector('#student-account-semester').textContent = semester?.value ? 'Semester ' + semester.value : 'Not set';
+      document.querySelector('#student-account-cgpa').textContent = cgpa?.value || 'Not set';
+    }
+
+    const studentPageNames = ['home', 'backlog', 'companies', 'model'];
+    function showStudentPage(name) {
+      if (!studentPageNames.includes(name)) return;
+      document.querySelectorAll('[data-student-page]').forEach(page => page.classList.toggle('active', page.dataset.studentPage === name));
+      document.querySelectorAll('.student-college-nav [data-student-view]').forEach(tab => tab.setAttribute('aria-selected', String(tab.dataset.studentView === name)));
+      if (name !== 'home') window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    document.querySelectorAll('[data-student-view]').forEach(button => button.addEventListener('click', () => showStudentPage(button.dataset.studentView)));
+    ['#department', '#semester', '#cgpa'].forEach(selector => document.querySelector(selector)?.addEventListener('input', () => renderStudentAccount(sessionName.textContent)));
+
+    const loginOverflowButton = document.querySelector('#login-overflow-button');
+    const loginOverflowMenu = document.querySelector('#login-overflow-menu');
+    function closeLoginOverflow() {
+      loginOverflowMenu.hidden = true;
+      loginOverflowButton.setAttribute('aria-expanded', 'false');
+    }
+    loginOverflowButton.addEventListener('click', () => {
+      loginOverflowMenu.hidden = !loginOverflowMenu.hidden;
+      loginOverflowButton.setAttribute('aria-expanded', String(!loginOverflowMenu.hidden));
+    });
+    loginOverflowMenu.querySelectorAll('[data-login-mode]').forEach(button => button.addEventListener('click', closeLoginOverflow));
+    document.addEventListener('click', event => { if (!event.target.closest('.login-overflow')) closeLoginOverflow(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') closeLoginOverflow(); });
+
+    // --- Login mode switch (Student / Placement cell) ---
+    function switchLoginMode(mode) {
+      const isAdmin = mode === 'admin';
+      document.querySelectorAll('.login-mode [data-login-mode]').forEach(item => item.classList.toggle('active', item.dataset.loginMode === mode));
+      loginPanel.classList.toggle('admin-mode', isAdmin);
+      loginError.textContent = '';
+      adminLoginError.textContent = '';
+    }
+    document.querySelectorAll('[data-login-mode]').forEach(button => button.addEventListener('click', () => switchLoginMode(button.dataset.loginMode)));
+
+    if (savedStudent) enterPortal(savedStudent, false);
+    if (savedAdmin) enterPortal(savedAdmin, true);
+
+    loginForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const name = document.querySelector('#student-name').value.trim();
+      const registerNumber = document.querySelector('#student-id').value.trim();
+      const password = document.querySelector('#student-password').value;
+      if (!name || !registerNumber || !password) {
+        loginError.textContent = 'Enter your name, register number, and password.';
+        return;
+      }
+      sessionStorage.setItem('placement-portal-student', name);
+      sessionStorage.setItem('placement-portal-user', JSON.stringify({ name, registerNumber }));
+      loginError.textContent = '';
+      enterPortal(name, false);
+    });
+
+    adminLoginForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      const username = document.querySelector('#admin-username').value.trim();
+      const password = document.querySelector('#admin-password').value;
+      const button = adminLoginForm.querySelector('.login-submit');
+      if (!username || !password) {
+        adminLoginError.textContent = 'Enter the placement cell username and password.';
+        return;
+      }
+      button.disabled = true;
+      try {
+        const response = await fetch('/admin/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || 'Unable to sign in. Is the server running?');
+        sessionStorage.setItem('placement-portal-admin', 'Placement cell');
+        adminLoginError.textContent = '';
+        enterPortal('Placement cell', true);
+        loadAdminDirectory();
+      } catch (error) {
+        adminLoginError.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    document.querySelector('#logout').addEventListener('click', async () => {
+      const wasAdmin = document.body.classList.contains('admin');
+      if (wasAdmin) {
+        try { await fetch('/admin/logout', { method: 'POST' }); } catch (_) { /* offline */ }
+      }
+      sessionStorage.removeItem('placement-portal-student');
+      sessionStorage.removeItem('placement-portal-admin');
+      loginForm.reset();
+      adminLoginForm.reset();
+      document.body.classList.remove('authenticated', 'admin');
+      loginPanel.classList.remove('admin-mode');
+      document.querySelectorAll('[data-login-mode]').forEach((item, index) => item.classList.toggle('active', index === 0));
+      document.querySelector('#student-name').focus();
+    });
+
+    let COMPANIES = [
+      ['Federal Bank', 'Customer Service Associate', '7.35 LPA', 'banking customer service'],
+      ['IBM Software Labs', 'Software Developer', '8 LPA', 'software development cloud java python'],
+      ['SOTI', 'Associate SDET', '7.5 LPA', 'testing automation software'],
+      ['Innovature Labs', 'Associate Software Engineer', '2.65 LPA', 'software development data'],
+      ['Cognizant Technology Solution', 'Programmer Analyst Trainee', '6.75 LPA', 'software programming java python'],
+      ['G10X Technology', 'Internal Trainee', '4 LPA', 'software cloud development'],
+      ['Infosys', 'Systems Engineer', '3.6 LPA', 'software programming cloud'],
+      ['Poornam Infovision', 'Junior Software Engineer Trainee', '3.03 LPA', 'software development testing'],
+      ['UVJ Technologies', 'Associate Software Engineer', '3.15 LPA', 'software data analytics'],
+      ['Caddayn', 'Flutter Developer', '1.2 LPA', 'flutter mobile software development'],
+      ['UST Global', 'Developer I - Software Engineering', '4.25 LPA', 'software engineering java cloud'],
+      ['Interland Technology Services', 'Associate Software Developer', '2.65 LPA', 'software development java'],
+      ['Clockhash Technologies', 'Graduate Software Engineering Trainee', '1.8 LPA', 'software engineering programming'],
+      ['LTIMindtree', 'Graduate Engineer Trainee', '4.05 LPA', 'software engineering cloud'],
+      ['Feathersoft Info Solutions', 'Software Engineer Trainee', '3.25 LPA', 'software engineering programming'],
+      ['NexoMira', 'Software Engineer Trainee', '4.2 LPA', 'software engineering programming'],
+      ['TechMahindra', 'Customer Support Associate', '1.8 LPA', 'support customer service'],
+      ['Erasmith', 'Cloud Engineer', '4.5 LPA', 'cloud aws devops software'],
+      ['Litmus7', 'Associate Engineer Trainee', '4 LPA', 'software engineering cloud'],
+      ['Sutherland', 'Technical Support', '3.75 LPA', 'technical support networking'],
+      ['Triaxia Infotech', 'UI/UX Developer', '1.2 LPA', 'ui ux design web'],
+      ['Gapblue Software Labs', 'Trainee Associate Consultant', '3.1 LPA', 'software consulting data'],
+      ['Axis Bank', 'Customer Relations Officer', '3.5 LPA', 'banking customer service'],
+      ['Webandcrafts', 'SEO Analyst', '1.8 LPA', 'seo web marketing'],
+      ['Jobin and Jismi', 'Quality Assurance', '4 LPA', 'quality assurance testing'],
+      ['Amazon', 'Data Associate', '5 LPA', 'data analytics sql'],
+      ['Tata Consultancy Service', 'Developer I - Software Engineering', '4.5 LPA', 'software engineering java python'],
+      ['Techolas', 'Technology Trainee', '2 LPA', 'software data analytics'],
+      ['Genzoic LLC', 'Software Engineer', '2.5 LPA', 'software engineering programming'],
+      ['Nuerolink Startup', 'Software Engineer', '2.5 LPA', 'startup software engineering'],
+      ['Freelance Engineer', 'Cyber Security Engineer', '3.5 LPA', 'cyber security networking'],
+      ['Zuke Infotech', 'Software Developer', '3 LPA', 'software development programming'],
+      ['Codeless, Thrissur', 'Software Engineer', '2.5 LPA', 'software engineering programming'],
+      ['Tie Kerala', 'Software Engineer', '2.5 LPA', 'software engineering startup'],
+      ['Timex Pvt Ltd', 'Software Engineer', '2 LPA', 'software engineering programming'],
+      ['Travidux Technologies', 'UI/UX Developer', '2 LPA', 'ui ux design web']
+    ].map(([name, role, salary, keywords]) => ({ name, role, salary, keywords }));
+
+    const PROFILE_KEY = 'placement-portal-profile';
+    const profile = JSON.parse(localStorage.getItem(PROFILE_KEY) || '{"software":[],"hardware":[],"certificates":[],"certificateFiles":[],"appliedCompany":"","resumePdf":null,"email":"","phone":"","location":"","about":"","projectDetails":"","experienceDetails":"","achievements":""}');
+    ['software', 'hardware', 'certificates'].forEach(key => { if (!Array.isArray(profile[key])) profile[key] = []; });
+    if (!Array.isArray(profile.certificateFiles)) profile.certificateFiles = [];
+    const tagConfig = [
+      ['software', 'software-skill-input', 'software-skill-tags'],
+      ['hardware', 'hardware-skill-input', 'hardware-skill-tags'],
+      ['certificates', 'certificate-input', 'certificate-tags']
+    ];
+
+    function saveProfile() {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+      syncProfileToServer();
+    }
+
+    // Mirror the student profile to the placement cell directory so admins can find it.
+    let syncTimer;
+    function syncProfileToServer() {
+      let account = {};
+      try { account = JSON.parse(sessionStorage.getItem('placement-portal-user') || '{}'); } catch (_) { }
+      const record = {
+        name: account.name || sessionName.textContent || 'Student',
+        registerNumber: account.registerNumber || '',
+        software: profile.software,
+        hardware: profile.hardware,
+        certificates: profile.certificates,
+        certificateFiles: profile.certificateFiles,
+        appliedCompany: profile.appliedCompany,
+        resumePdf: profile.resumePdf || null,
+        email: profile.email || '',
+        phone: profile.phone || '',
+        location: profile.location || '',
+        about: profile.about || '',
+        projectDetails: profile.projectDetails || '',
+        experienceDetails: profile.experienceDetails || '',
+        achievements: profile.achievements || '',
+        department: document.querySelector('#department')?.selectedOptions[0]?.textContent.trim() || '',
+        semester: document.querySelector('#semester')?.value || '',
+        cgpa: document.querySelector('#cgpa') ? document.querySelector('#cgpa').value : profile.cgpa,
+        attendance: document.querySelector('#attendance')?.value || '',
+        projects: document.querySelector('#projects')?.value || '',
+        internship: document.querySelector('[data-internship].active')?.dataset.internship || 'No'
+      };
+      profile.cgpa = record.cgpa;
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+      // Keep a browser-local copy as an offline fallback for the admin search.
+      const stored = localStudents().filter(item => item.registerNumber !== record.registerNumber || !record.registerNumber);
+      if (record.registerNumber) { stored.push(record); localStorage.setItem(LOCAL_STUDENTS_KEY, JSON.stringify(stored)); }
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => {
+        fetch('/student-profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(record) })
+          .catch(() => { /* directory sync is best-effort */ });
+      }, 400);
+    }
+    function profileTerms() { return [...profile.software, ...profile.hardware, ...profile.certificates].map(item => item.toLowerCase()); }
+    function renderTags() {
+      tagConfig.forEach(([key, , tagId]) => {
+        const container = document.querySelector('#' + tagId);
+        container.replaceChildren(...profile[key].map((skill, index) => {
+          const tag = document.createElement('span');
+          tag.className = 'skill-tag';
+          tag.textContent = skill;
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.title = 'Remove ' + skill;
+          remove.setAttribute('aria-label', 'Remove ' + skill);
+          remove.innerHTML = '<i data-lucide="x"></i>';
+          remove.addEventListener('click', () => { profile[key].splice(index, 1); saveProfile(); renderTags(); renderCompanies(); });
+          tag.append(remove);
+          return tag;
+        }));
+      });
+      lucide.createIcons();
+    }
+    function addSkills(key, input) {
+      input.value.split(',').map(value => value.trim()).filter(Boolean).forEach(value => {
+        if (!profile[key].some(existing => existing.toLowerCase() === value.toLowerCase())) profile[key].push(value);
+      });
+      input.value = ''; saveProfile(); renderTags(); renderCompanies();
+    }
+
+    function renderCertificateFiles() {
+      const list = document.querySelector('#certificate-files');
+      list.replaceChildren(...profile.certificateFiles.map((file, index) => {
+        const row = document.createElement('div');
+        row.className = 'certificate-file';
+        row.innerHTML = '<i data-lucide="file-badge"></i><a target="_blank" rel="noopener"></a><button type="button" title="Remove attachment" aria-label="Remove attachment"><i data-lucide="x"></i></button>';
+        const link = row.querySelector('a');
+        link.href = file.url;
+        link.textContent = file.name;
+        row.querySelector('button').addEventListener('click', () => {
+          profile.certificateFiles.splice(index, 1);
+          saveProfile();
+          renderCertificateFiles();
+        });
+        return row;
+      }));
+      lucide.createIcons();
+    }
+    tagConfig.forEach(([key, inputId]) => {
+      const input = document.querySelector('#' + inputId);
+      input.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ',') { event.preventDefault(); addSkills(key, input); } });
+      input.addEventListener('blur', () => { if (input.value.trim()) addSkills(key, input); });
+    });
+
+    const certificateFileInput = document.querySelector('#certificate-file');
+    const certificateUploadStatus = document.querySelector('#certificate-upload-status');
+    certificateFileInput.addEventListener('change', async () => {
+      const file = certificateFileInput.files[0];
+      if (!file) return;
+      certificateUploadStatus.textContent = 'Attaching certificate...';
+      const formData = new FormData();
+      formData.append('certificate', file);
+      try {
+        const response = await fetch('/upload-certificate', { method: 'POST', body: formData });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Unable to attach certificate.');
+        profile.certificateFiles.push(result);
+        saveProfile();
+        renderCertificateFiles();
+        certificateUploadStatus.textContent = result.name + ' attached.';
+      } catch (error) {
+        certificateUploadStatus.textContent = error.message;
+      } finally {
+        certificateFileInput.value = '';
+      }
+    });
+
+    const appliedCompany = document.querySelector('#applied-company');
+    const companySearch = document.querySelector('#company-search');
+    appliedCompany.value = profile.appliedCompany || '';
+    appliedCompany.addEventListener('input', () => { profile.appliedCompany = appliedCompany.value.trim(); saveProfile(); renderCompanies(); });
+    const resumePdfInput = document.querySelector('#resume-pdf-input');
+    const resumePdfName = document.querySelector('#resume-pdf-name');
+    const resumePdfStatus = document.querySelector('#resume-pdf-status');
+    resumePdfName.value = profile.resumePdf?.name || '';
+    if (profile.resumePdf?.url) {
+      const uploadedResume = document.createElement('a');
+      uploadedResume.href = profile.resumePdf.url;
+      uploadedResume.target = '_blank';
+      uploadedResume.rel = 'noopener noreferrer';
+      uploadedResume.textContent = 'View uploaded resume PDF';
+      resumePdfStatus.replaceChildren(uploadedResume);
+    }
+    resumePdfInput.addEventListener('change', async () => {
+      const file = resumePdfInput.files?.[0];
+      if (!file) return;
+      if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+        resumePdfStatus.textContent = 'Choose a PDF file.';
+        resumePdfInput.value = '';
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        resumePdfStatus.textContent = 'The PDF must be smaller than 10 MB.';
+        resumePdfInput.value = '';
+        return;
+      }
+      resumePdfStatus.textContent = 'Uploading resume…';
+      const formData = new FormData();
+      formData.append('certificate', file);
+      try {
+        const response = await fetch('/upload-certificate', { method: 'POST', body: formData });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Resume upload failed.');
+        profile.resumePdf = result;
+        resumePdfName.value = result.name;
+        saveProfile();
+        const link = document.createElement('a');
+        link.href = result.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Resume uploaded · View PDF';
+        resumePdfStatus.replaceChildren(link);
+      } catch (error) {
+        resumePdfStatus.textContent = error.message || 'Resume upload failed. Try again.';
+      } finally {
+        resumePdfInput.value = '';
+      }
+    });
+    [['resume-email', 'email'], ['resume-phone', 'phone'], ['resume-location', 'location'], ['resume-about', 'about'], ['resume-project-details', 'projectDetails'], ['resume-experience', 'experienceDetails'], ['resume-achievements', 'achievements']].forEach(([id, key]) => {
+      const input = document.querySelector('#' + id);
+      input.value = profile[key] || '';
+      input.addEventListener('input', () => { profile[key] = input.value.trim(); saveProfile(); });
+    });
+    companySearch.addEventListener('input', renderCompanies);
+
+    function renderCompanies() {
+      const list = document.querySelector('#company-list');
+      const query = companySearch.value.trim().toLowerCase();
+      const applied = (profile.appliedCompany || '').toLowerCase();
+      const terms = profileTerms();
+      const filtered = COMPANIES.map(company => ({
+        ...company,
+        applied: Boolean(applied && company.name.toLowerCase().includes(applied)),
+        matched: terms.some(term => term.length > 1 && (company.keywords + ' ' + company.role).toLowerCase().includes(term))
+      })).filter(company => !query || (company.name + ' ' + company.role + ' ' + company.keywords).toLowerCase().includes(query))
+        .sort((a, b) => Number(b.applied) - Number(a.applied) || Number(b.matched) - Number(a.matched) || a.name.localeCompare(b.name));
+      if (!filtered.length) { list.innerHTML = '<div class="company-empty">No placement opportunities match that search.</div>'; return; }
+      list.replaceChildren(...filtered.map(company => {
+        const card = document.createElement('article');
+        card.className = 'company-item' + (company.applied ? ' applied' : '');
+        card.innerHTML = '<h3></h3><p class="company-role"></p><div class="company-meta"></div><div class="company-requirements"></div>';
+        card.querySelector('h3').textContent = company.name;
+        card.querySelector('.company-role').textContent = company.role + (company.industry ? ' | ' + company.industry : '');
+        const meta = card.querySelector('.company-meta');
+        [
+          company.salary || (company.minimumCgpa !== undefined ? 'Min CGPA ' + company.minimumCgpa : ''),
+          company.location || '',
+          company.applied ? 'Applied' : '',
+          company.matched ? 'Profile match' : ''
+        ].filter(Boolean).forEach((label, index) => {
+          const badge = document.createElement('span'); badge.textContent = label; if (index > 1) badge.className = 'match'; meta.append(badge);
+        });
+        const details = card.querySelector('.company-requirements');
+        [
+          company.skills?.length ? ['Required skills', company.skills.join(', ')] : null,
+          company.internshipRequired ? ['Internship', company.internshipRequired] : null,
+          company.backlogsAllowed ? ['Backlogs', company.backlogsAllowed] : null,
+          company.experience ? ['Experience', company.experience + (company.jobType ? ' | ' + company.jobType : '')] : null
+        ].filter(Boolean).forEach(([label, value]) => {
+          const row = document.createElement('span');
+          row.innerHTML = '<strong></strong> ';
+          row.querySelector('strong').textContent = label + ':';
+          row.append(value);
+          details.append(row);
+        });
+        return card;
+      }));
+    }
+    renderTags();
+    renderCertificateFiles();
+    renderCompanies();
+
+    // ================= Placement cell directory =================
+    const adminSearch = document.querySelector('#admin-skill-search');
+    const adminSkillType = document.querySelector('#admin-skill-type');
+    const adminMinCgpa = document.querySelector('#admin-min-cgpa');
+    const adminCount = document.querySelector('#admin-count');
+    const adminSort = document.querySelector('#admin-sort');
+    const adminDownload = document.querySelector('#admin-download');
+    const studentDirectory = document.querySelector('#student-directory');
+    // Local fallback: profiles saved by this browser's students.
+    const LOCAL_STUDENTS_KEY = 'placement-portal-students';
+
+    function localStudents() {
+      try { return JSON.parse(localStorage.getItem(LOCAL_STUDENTS_KEY) || '[]'); }
+      catch (_) { return []; }
+    }
+
+    function setDirectoryMessage(message, count) {
+      studentDirectory.innerHTML = '<div class="directory-empty">' + message + '</div>';
+      if (count !== undefined) adminCount.textContent = count;
+    }
+
+    function matchesStudent(profile, terms, skillType, minimumCgpa) {
+      const scoped = ['software', 'hardware', 'certificates'].includes(skillType)
+        ? (profile[skillType] || [])
+        : [...(profile.software || []), ...(profile.hardware || []), ...(profile.certificates || [])];
+      const searchable = [...scoped, profile.appliedCompany || '', profile.name || '', profile.registerNumber || ''].join(' ').toLowerCase();
+      const cgpa = Number(profile.cgpa);
+      return terms.every(term => searchable.includes(term)) && (!minimumCgpa || (Number.isFinite(cgpa) && cgpa >= minimumCgpa));
+    }
+
+    const DIRECTORY_PAGE_SIZE = 60;
+    let directoryPage = 1;
+    let currentDirectoryStudents = [];
+
+    function sortDirectory(students) {
+      const sorted = [...students];
+      const sort = adminSort.value;
+      sorted.sort((a, b) => {
+        if (sort === 'cgpa-desc') return (Number(b.cgpa) || 0) - (Number(a.cgpa) || 0) || String(a.name || '').localeCompare(String(b.name || ''));
+        if (sort === 'cgpa-asc') return (Number(a.cgpa) || 0) - (Number(b.cgpa) || 0) || String(a.name || '').localeCompare(String(b.name || ''));
+        return String(a.name || '').localeCompare(String(b.name || ''));
+      });
+      return sorted;
+    }
+
+    function downloadDirectoryXls() {
+      if (!currentDirectoryStudents.length) return;
+      const columns = [
+        ['Name', p => p.name], ['Register Number', p => p.registerNumber], ['Department', p => p.department],
+        ['Semester', p => p.semester], ['CGPA', p => p.cgpa], ['Attendance', p => p.attendance],
+        ['Aptitude', p => p.aptitude], ['Projects', p => p.projects], ['Internship', p => p.internship],
+        ['Backlog', p => p.backlog], ['Placed', p => p.placed], ['Software Skills', p => (p.software || []).join('; ')],
+        ['Hardware Skills', p => (p.hardware || []).join('; ')], ['Certificates', p => (p.certificates || []).join('; ')],
+        ['Applied Company', p => p.appliedCompany], ['Source', p => p.source]
+      ];
+      const escapeHtml = value => {
+        let text = value == null ? '' : String(value);
+        if (/^[\s]*[=+@-]/.test(text)) text = "'" + text;
+        return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      };
+      const header = '<tr>' + columns.map(([label]) => '<th>' + escapeHtml(label) + '</th>').join('') + '</tr>';
+      const rows = currentDirectoryStudents.map(p => '<tr>' + columns.map(([, get]) => '<td>' + escapeHtml(get(p)) + '</td>').join('') + '</tr>').join('');
+      const workbook = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet><x:Name>Students</x:Name><x:WorksheetOptions><x:FreezePanes/><x:FrozenNoSplit/><x:SplitHorizontal>1</x:SplitHorizontal><x:TopRowBottomPane>1</x:TopRowBottomPane></x:WorksheetOptions></x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]--><style>th{background:#1f347e;color:#fff;font-weight:bold}td,th{border:1px solid #d9deea;padding:5px;text-align:left}</style></head><body><table>' + header + rows + '</table></body></html>';
+      const blob = new Blob(['\uFEFF' + workbook], { type: 'application/vnd.ms-excel;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'placement-students.xls';
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+    adminDownload.addEventListener('click', downloadDirectoryXls);
+
+    const resumeDialog = document.querySelector('#student-resume');
+    const resumeContent = document.querySelector('#resume-content');
+    document.querySelector('#resume-close').addEventListener('click', () => resumeDialog.close());
+    document.querySelector('#resume-print').addEventListener('click', () => window.print());
+    resumeDialog.addEventListener('click', event => { if (event.target === resumeDialog) resumeDialog.close(); });
+
+    function resumeSection(title, content) {
+      const section = document.createElement('section');
+      section.className = 'resume-section';
+      const heading = document.createElement('h3');
+      heading.textContent = title;
+      section.append(heading, content);
+      return section;
+    }
+
+    function resumeItem(label, value) {
+      const item = document.createElement('div');
+      item.className = 'resume-item';
+      const strong = document.createElement('strong');
+      strong.textContent = label + ': ';
+      item.append(strong, document.createTextNode(value == null || value === '' ? 'Not provided' : String(value)));
+      return item;
+    }
+
+    function openStudentResume(profile) {
+      resumeContent.replaceChildren();
+      const header = document.createElement('header');
+      header.className = 'resume-header';
+      const name = document.createElement('h2');
+      name.id = 'resume-name';
+      name.textContent = profile.name || 'Student Resume';
+      const subtitle = document.createElement('p');
+      subtitle.className = 'resume-subtitle';
+      subtitle.textContent = (profile.department || 'Student') + ' | Student';
+      const contact = document.createElement('div');
+      contact.className = 'resume-contact';
+      if (profile.registerNumber) contact.append(resumeItem('Register number', profile.registerNumber));
+      if (profile.email) { const email = document.createElement('a'); email.href = 'mailto:' + profile.email; email.textContent = profile.email; contact.append(email); }
+      if (profile.phone) { const phone = document.createElement('a'); phone.href = 'tel:' + profile.phone; phone.textContent = profile.phone; contact.append(phone); }
+      if (profile.location) { const location = document.createElement('span'); location.textContent = profile.location; contact.append(location); }
+      if (profile.resumePdf?.url) {
+        const resumePdf = document.createElement('a');
+        resumePdf.href = profile.resumePdf.url;
+        resumePdf.target = '_blank';
+        resumePdf.rel = 'noopener noreferrer';
+        resumePdf.textContent = 'Resume PDF';
+        contact.append(resumePdf);
+      }
+      header.append(name, subtitle, contact);
+      resumeContent.append(header);
+
+      const allSkills = [...(profile.software || []), ...(profile.hardware || [])];
+      const summary = document.createElement('p');
+      summary.textContent = profile.about || `${profile.name || 'This student'} is a ${profile.department || 'student'}${profile.cgpa ? ` student with a CGPA of ${profile.cgpa}` : ''}. ${allSkills.length ? 'Current skills include ' + allSkills.join(', ') + '.' : 'Add a professional summary and technical skills to complete this profile.'}`;
+      resumeContent.append(resumeSection('About Me', summary));
+
+      const skills = document.createElement('div');
+      const software = document.createElement('div');
+      software.append(resumeItem('Software', (profile.software || []).join(', ') || 'Not added'));
+      const hardware = document.createElement('div');
+      hardware.append(resumeItem('Hardware', (profile.hardware || []).join(', ') || 'Not added'));
+      skills.append(software, hardware);
+      resumeContent.append(resumeSection('Skills', skills));
+
+      const work = document.createElement('div');
+      const workCopy = document.createElement('p');
+      workCopy.textContent = profile.experienceDetails || (profile.internship === 'Yes' ? 'Internship completed; add the role, organization, and details in the student profile.' : 'No work experience details have been added.');
+      work.append(workCopy);
+      resumeContent.append(resumeSection('Work Experience', work));
+
+      const projects = document.createElement('div');
+      const projectCopy = document.createElement('p');
+      projectCopy.textContent = profile.projectDetails || (profile.projects ? `${profile.projects} project(s) recorded. Add project titles, technologies, and descriptions in the student profile.` : 'No project details have been added.');
+      projects.append(projectCopy);
+      resumeContent.append(resumeSection('Projects', projects));
+
+      const education = document.createElement('div');
+      const college = document.createElement('div');
+      college.className = 'resume-item';
+      const collegeName = document.createElement('strong');
+      collegeName.textContent = 'Sahrdaya College';
+      const collegeDetail = document.createElement('p');
+      collegeDetail.textContent = [profile.department, profile.semester ? 'Semester ' + profile.semester : '', profile.cgpa ? 'CGPA ' + profile.cgpa : ''].filter(Boolean).join(' | ');
+      college.append(collegeName, collegeDetail);
+      education.append(college);
+      resumeContent.append(resumeSection('Education', education));
+
+      const certificates = document.createElement('div');
+      certificates.className = 'resume-tags';
+      (profile.certificates || []).forEach(value => { const tag = document.createElement('span'); tag.textContent = value; certificates.append(tag); });
+      if (!certificates.childElementCount) certificates.append(document.createTextNode('No certificates added yet.'));
+      resumeContent.append(resumeSection('Certifications and Training', certificates));
+
+      const achievements = document.createElement('div');
+      const achievementCopy = document.createElement('p');
+      achievementCopy.textContent = profile.achievements || 'No achievements have been added.';
+      achievements.append(achievementCopy);
+      resumeContent.append(resumeSection('Achievements', achievements));
+      resumeDialog.showModal();
+    }
+
+    function renderStudentDirectory(students) {
+      adminCount.textContent = students.length + (students.length === 1 ? ' student' : ' students');
+      if (!students.length) {
+        setDirectoryMessage('No students match these criteria yet.', '0 students');
+        return;
+      }
+      const pageCount = Math.ceil(students.length / DIRECTORY_PAGE_SIZE);
+      directoryPage = Math.min(Math.max(1, directoryPage), pageCount);
+      const start = (directoryPage - 1) * DIRECTORY_PAGE_SIZE;
+      const visible = students.slice(start, start + DIRECTORY_PAGE_SIZE);
+      studentDirectory.replaceChildren(...visible.map(profile => {
+        const card = document.createElement('article');
+        card.className = 'student-result';
+        card.tabIndex = 0;
+        card.setAttribute('role', 'button');
+        card.setAttribute('aria-label', 'Open resume for ' + (profile.name || 'student'));
+        card.innerHTML = '<h3></h3><p class="student-dept"></p><div class="student-data"></div>';
+        card.addEventListener('click', () => openStudentResume(profile));
+        card.addEventListener('keydown', event => {
+          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openStudentResume(profile); }
+        });
+        card.querySelector('h3').textContent = profile.name || 'Unnamed student';
+        card.querySelector('.student-dept').textContent = profile.registerNumber || '';
+        const data = card.querySelector('.student-data');
+        const rows = [
+          profile.cgpa !== undefined && profile.cgpa !== null && profile.cgpa !== '' ? ['CGPA', String(profile.cgpa)] : null,
+          profile.department ? ['Dept', profile.department] : null,
+          profile.software?.length ? ['Software', profile.software.join(', ')] : null,
+          profile.hardware?.length ? ['Hardware', profile.hardware.join(', ')] : null,
+          profile.certificates?.length ? ['Certificates', profile.certificates.join(', ')] : null,
+          profile.appliedCompany ? ['Applied', profile.appliedCompany] : null
+        ].filter(Boolean);
+        rows.forEach(([label, value]) => {
+          const row = document.createElement('span');
+          row.innerHTML = '<strong></strong> ';
+          row.querySelector('strong').textContent = label + ':';
+          row.append(value);
+          data.append(row);
+        });
+        return card;
+      }));
+      if (pageCount > 1) {
+        const nav = document.createElement('div');
+        nav.className = 'directory-empty';
+        nav.style.display = 'flex';
+        nav.style.gap = '12px';
+        nav.style.alignItems = 'center';
+        nav.style.justifyContent = 'center';
+        const info = document.createElement('span');
+        info.textContent = `Showing ${start + 1}-${start + visible.length} of ${students.length} students`;
+        const prev = document.createElement('button');
+        prev.type = 'button';
+        prev.className = 'button secondary';
+        prev.textContent = 'Previous';
+        prev.disabled = directoryPage === 1;
+        prev.addEventListener('click', () => { directoryPage -= 1; renderStudentDirectory(students); document.querySelector('.admin-dashboard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+        const next = document.createElement('button');
+        next.type = 'button';
+        next.className = 'button secondary';
+        next.textContent = 'Next';
+        next.disabled = directoryPage === pageCount;
+        next.addEventListener('click', () => { directoryPage += 1; renderStudentDirectory(students); document.querySelector('.admin-dashboard').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+        nav.append(info, prev, next);
+        studentDirectory.append(nav);
+      }
+    }
+
+    let directoryRequest = 0;
+    async function loadAdminDirectory() {
+      const requestId = ++directoryRequest;
+      directoryPage = 1;
+      const terms = adminSearch.value.trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
+      const skillType = adminSkillType.value;
+      const minimumCgpa = adminMinCgpa.value ? Number(adminMinCgpa.value) : null;
+      setDirectoryMessage('Searching the student directory...', 'Searching...');
+      let students;
+      try {
+        const params = new URLSearchParams({ skills: terms.join(' '), skillType });
+        if (minimumCgpa) params.set('minimumCgpa', String(minimumCgpa));
+        const response = await fetch('/admin/students?' + params.toString());
+        if (requestId !== directoryRequest) return;
+        if (response.status === 401) {
+          sessionStorage.removeItem('placement-portal-admin');
+          document.body.classList.remove('authenticated', 'admin');
+          loginPanel.classList.add('admin-mode');
+          setDirectoryMessage('Your placement cell session expired. Sign in again to load the full student directory.', 'Sign in required');
+          return;
+        }
+        if (!response.ok) throw new Error('directory unavailable');
+        const result = await response.json();
+        students = result.students || [];
+      } catch (_) {
+        // Offline fallback using students saved in this browser.
+        students = localStudents().filter(profile => matchesStudent(profile, terms, skillType, minimumCgpa));
+      }
+      // Ignore responses that arrived after a newer search was started.
+      if (requestId !== directoryRequest) return;
+      currentDirectoryStudents = sortDirectory(students);
+      adminDownload.disabled = currentDirectoryStudents.length === 0;
+      renderStudentDirectory(currentDirectoryStudents);
+    }
+
+    let directoryDebounce;
+    function scheduleDirectoryLoad() {
+      clearTimeout(directoryDebounce);
+      directoryDebounce = setTimeout(loadAdminDirectory, 250);
+    }
+    [adminSearch, adminMinCgpa].forEach(field => field.addEventListener('input', scheduleDirectoryLoad));
+    adminSkillType.addEventListener('change', loadAdminDirectory);
+    adminSort.addEventListener('change', () => {
+      currentDirectoryStudents = sortDirectory(currentDirectoryStudents);
+      directoryPage = 1;
+      renderStudentDirectory(currentDirectoryStudents);
+    });
+
+    fetch('/companies')
+      .then(response => response.ok ? response.json() : Promise.reject(new Error('Company data unavailable')))
+      .then(jobs => {
+        COMPANIES = jobs.map(job => ({
+          ...job,
+          keywords: [job.industry, job.role, job.location, ...(job.skills || [])].join(' ').toLowerCase()
+        }));
+        renderCompanies();
+      })
+      .catch(() => { /* Keep the placement-workbook company list available offline. */ });
+
+    const CIRCUMFERENCE = 2 * Math.PI * 45; // 282.74
+    const suffixes = { cgpa: '', attendance: '%', internal: '', study: ' h', communication: ' / 10', technical: ' / 10', coding: ' / 10', aptitude: '', projects: '', certifications: '' };
+    const form = document.querySelector('#prediction-form');
+    let internship = 'No';
+
+    function paintRange(input) {
+      const min = Number(input.min), max = Number(input.max), value = Number(input.value);
+      const fill = ((value - min) / (max - min)) * 100;
+      input.style.setProperty('--fill', fill + '%');
+    }
+    function renderOutput(input) {
+      const suffix = input.id.endsWith('-hours') ? ' h' : (input.id.endsWith('-internal') ? '' : suffixes[input.id]);
+      input.nextElementSibling.value = input.id === 'cgpa' ? Number(input.value).toFixed(1) : input.value + (suffix || '');
+      paintRange(input);
+    }
+    const metricInputs = document.querySelectorAll('input[type="range"]');
+    metricInputs.forEach(input => {
+      input.type = 'number';
+      input.classList.add('metric-input');
+      renderOutput(input);
+      input.addEventListener('input', () => renderOutput(input));
+    });
+    document.querySelector('#cgpa').addEventListener('change', saveProfile);
+
+    document.querySelectorAll('[data-internship]').forEach(button =>
+      button.addEventListener('click', () => {
+        internship = button.dataset.internship;
+        document.querySelectorAll('[data-internship]').forEach(item => item.classList.toggle('active', item === button));
+      })
+    );
+
+    form.addEventListener('reset', () => setTimeout(() => {
+      internship = 'No';
+      document.querySelectorAll('[data-internship]').forEach((item, index) => item.classList.toggle('active', index === 0));
+      metricInputs.forEach(renderOutput);
+    }, 0));
+
+    const DEPT_MAP = { CE: 0, CSE: 1, ECE: 2, EEE: 3, IT: 4, ME: 5 };
+
+    function localPredict(payload) {
+      const attendance = +payload.attendance, study = +payload.study, internal = +payload.internal;
+      const cgpa = +payload.cgpa, communication = +payload.communication, technical = +payload.technical;
+      const coding = +payload.coding, aptitude = +payload.aptitude, projects = +payload.projects;
+      const certifications = +payload.certifications, hasInternship = payload.internship === 'Yes';
+
+      const backlogScore = (75 - attendance) * 0.9 + (6.5 - cgpa) * 13 + (4 - study) * 4 + (55 - internal) * 0.35;
+      const placementScore = (cgpa - 5) * 10 + communication * 3 + technical * 4 + coding * 4 + aptitude * 0.18 + projects * 5 + certifications * 3 + (hasInternship ? 10 : 0);
+      const backlogProb = Math.max(3, Math.min(97, 20 + backlogScore));
+      const placementProb = Math.max(3, Math.min(97, placementScore - 25));
+      const backlog = backlogProb >= 50 ? 1 : 0;
+      const placement = placementProb >= 55 ? 1 : 0;
+
+      const SUBJECT_NAMES = { ai: 'AI', ml: 'Machine Learning', cn: 'Computer Networks', cd: 'Compiler Design', web: 'Web Technology', mp: 'Mini Project' };
+      const subjects = SUBJECT_KEYS.map(key => {
+        const sub = (payload.subjects || {})[key] || {};
+        const sint = Math.max(16, Math.min(40, +(sub.internal !== undefined ? sub.internal : 28)));
+        const shours = +(sub.hours !== undefined ? sub.hours : 8);
+        const riskLevel = sint < 24 ? 'high' : sint < 28 ? 'medium' : 'safe';
+        const prob = riskLevel === 'high' ? 85 : riskLevel === 'medium' ? 55 : 15;
+        return { key, name: SUBJECT_NAMES[key], internal: sint, hours: shours, at_risk: riskLevel !== 'safe', risk_level: riskLevel, probability: prob };
+      });
+
+      const tips = [];
+      if (backlog) {
+        if (attendance < 75) tips.push({ type: 'danger', text: 'Boost attendance above 75% to reduce backlog exposure.' });
+        if (study < 4) tips.push({ type: 'warning', text: 'Increase daily study time to at least 4 to 5 hours.' });
+        if (cgpa < 6.5) tips.push({ type: 'warning', text: 'Focus on core subjects to move your CGPA above 6.5.' });
+      }
+      if (!placement) {
+        if (communication < 6) tips.push({ type: 'info', text: 'Build communication skills through public speaking practice and feedback.' });
+        if (technical < 6 || coding < 6) tips.push({ type: 'info', text: 'Create a consistent technical and coding practice routine.' });
+        if (projects === 0) tips.push({ type: 'info', text: 'Build one or two practical projects to strengthen your resume.' });
+        if (!hasInternship) tips.push({ type: 'info', text: 'Pursue an internship to add relevant experience to your profile.' });
+      }
+      if (!tips.length) {
+        tips.push({ type: 'success', text: 'Maintain your performance and continue upskilling in your chosen area.' });
+        tips.push({ type: 'success', text: 'Your profile supports applying to more selective opportunities.' });
+      }
+      return { backlog, placement, backlog_probability: +backlogProb.toFixed(1), placement_probability: +placementProb.toFixed(1), subjects, predicted_backlog_count: subjects.filter(s => s.at_risk).length, tips };
+    }
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = document.querySelector('#predict');
+      const apiNote = document.querySelector('#api-note');
+      const resultsPanel = document.querySelector('#results-panel');
+      const payload = Object.fromEntries(new FormData(form));
+      document.querySelectorAll('input,select').forEach(field => { if (field.id) payload[field.id] = field.value; });
+      payload.internship = internship;
+      payload.subjects = buildSubjectsPayload();
+      button.disabled = true;
+      button.innerHTML = '<i data-lucide="loader-circle" class="spin"></i>Assessing';
+      const style = document.createElement('style');
+      style.textContent = '.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}';
+      document.head.appendChild(style);
+      lucide.createIcons();
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      try {
+        let data;
+        let usedLocalEstimate = false;
+        try {
+          const response = await fetch('/predict', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload), signal: controller.signal });
+          if (!response.ok) throw new Error('Prediction service returned ' + response.status);
+          data = await response.json();
+        } catch (_) {
+          usedLocalEstimate = true;
+          data = localPredict(payload);
+        }
+        apiNote.textContent = usedLocalEstimate ? 'The prediction service did not respond. Showing an estimate calculated from your entered details.' : '';
+        apiNote.classList.toggle('visible', usedLocalEstimate);
+        showResults(data);
+        resultsPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } catch (error) {
+        apiNote.textContent = 'Could not calculate results. Check the entered values and try again.';
+        apiNote.classList.add('visible');
+      } finally {
+        clearTimeout(timeout);
+        button.disabled = false;
+        button.innerHTML = '<i data-lucide="sparkles"></i>Run assessment';
+        lucide.createIcons();
+      }
+    });
+
+    const SUBJECT_KEYS = ['ai', 'ml', 'cn', 'cd', 'web', 'mp'];
+
+    function buildSubjectsPayload() {
+      const subjects = {};
+      SUBJECT_KEYS.forEach(key => {
+        subjects[key] = {
+          internal: Number(document.querySelector('#' + key + '-internal').value),
+          hours: Number(document.querySelector('#' + key + '-hours').value)
+        };
+      });
+      return subjects;
+    }
+
+    function renderSubjects(subjects) {
+      const list = document.querySelector('#subject-list');
+      const riskCount = (subjects || []).filter(s => Number(s.internal) < 28).length;
+      const badge = document.querySelector('#subject-count-badge');
+      badge.textContent = riskCount + ' at risk';
+      badge.classList.toggle('warn', riskCount > 0);
+
+      list.replaceChildren(...(subjects || []).map((subject, index) => {
+        const item = document.createElement('div');
+        const riskLevel = subject.risk_level || (Number(subject.internal) < 24 ? 'high' : Number(subject.internal) < 28 ? 'medium' : 'safe');
+        item.className = 'subject-item ' + (riskLevel === 'high' ? 'high-risk risk' : riskLevel === 'medium' ? 'medium-risk' : 'ok');
+        item.style.animationDelay = (index * 40) + 'ms';
+        item.innerHTML = '<span class="subject-dot"></span><span class="subject-name"></span><span class="subject-meta"></span><span class="subject-risk"></span>';
+        item.querySelector('.subject-name').textContent = subject.name;
+        item.querySelector('.subject-meta').textContent = 'Internal ' + subject.internal + ' / 40';
+        item.querySelector('.subject-risk').textContent = riskLevel === 'high' ? 'High danger' : riskLevel === 'medium' ? 'Medium risk' : 'Safe';
+        return item;
+      }));
+    }
+
+    function showResults(data) {
+      document.querySelector('#empty-state').style.display = 'none';
+      document.querySelector('#result-content').classList.add('visible');
+
+      const backlogRisk = data.backlog === 1;
+      const placementGood = data.placement === 1;
+      setOutcome('backlog', data.backlog_probability,
+        backlogRisk ? 'At risk' : 'Low risk',
+        backlogRisk ? 'Strengthen academic consistency to reduce backlog exposure.' : 'Your current academic signals indicate low exposure.',
+        backlogRisk ? 'risk' : 'ok');
+      setOutcome('placement', data.placement_probability,
+        placementGood ? 'Promising' : 'Needs attention',
+        placementGood ? 'Your profile is moving in a placement-ready direction.' : 'Build the skills and experience employers look for.',
+        placementGood ? 'ok' : 'caution');
+
+      renderSubjects(data.subjects);
+
+      const tips = document.querySelector('#tips');
+      tips.replaceChildren(...(data.tips || []).map(tip => {
+        const row = document.createElement('div');
+        row.className = 'insight';
+        row.innerHTML = '<i data-lucide="arrow-up-right"></i><span></span>';
+        row.querySelector('span').textContent = tip.text;
+        return row;
+      }));
+      lucide.createIcons();
+    }
+
+    function setOutcome(name, probability, label, copy, state) {
+      const card = document.querySelector('#' + name + '-outcome');
+      card.className = 'outcome ' + state;
+      document.querySelector('#' + name + '-label').textContent = label;
+      document.querySelector('#' + name + '-copy').textContent = copy;
+      document.querySelector('#' + name + '-probability').textContent = Math.round(probability) + '%';
+      const value = Math.max(0, Math.min(100, probability));
+      requestAnimationFrame(() => {
+        document.querySelector('#' + name + '-meter').style.strokeDashoffset = CIRCUMFERENCE * (1 - value / 100);
+        document.querySelector('#' + name + '-bar').style.width = value + '%';
+      });
+    }
+
+        // Cycle through Sahrdaya campus photos behind every portal page.
+        const campusBackgrounds = [
+          'https://image-static.collegedunia.com/public/reviewPhotos/1039635/inbound6850257065776298856.jpg',
+          'https://images.shiksha.com/mediadata/images/1731388920phpu9VZqU.jpeg',
+          'https://cnewslive.com/images/sahrdaya-engineering-college-celebrating-merit-day-and-kerala-birth-lp-083120230513.jpg'
+        ];
+        let campusBackgroundIndex = 0;
+        window.setInterval(() => {
+          campusBackgroundIndex = (campusBackgroundIndex + 1) % campusBackgrounds.length;
+          document.body.style.backgroundImage = `linear-gradient(rgba(246,249,255,.30), rgba(246,249,255,.38)), url("${campusBackgrounds[campusBackgroundIndex]}")`;
+        }, 10000);
+
+        // Restore admin directory after a page reload that kept the admin session.
+        if (savedAdmin) loadAdminDirectory();
+
+        lucide.createIcons();
+     </script>
+    </body>
+
+</html>
